@@ -1,18 +1,23 @@
-<div class="smart-palm-layout">
-  <!-- Left Sidebar Navigation -->
-  <app-sidebar></app-sidebar>
+@if (authService.isAuthenticated()) {
+  <div class="smart-palm-layout">
+    <!-- Left Sidebar Navigation -->
+    <app-sidebar></app-sidebar>
 
-  <!-- Main View Area -->
-  <div class="main-content-layout">
-    <!-- Top Navigation Bar -->
-    <app-topbar></app-topbar>
+    <!-- Main View Area -->
+    <div class="main-content-layout">
+      <!-- Top Navigation Bar -->
+      <app-topbar></app-topbar>
 
-    <!-- Page Body Routed View -->
-    <main class="page-body-container">
-      <router-outlet></router-outlet>
-    </main>
+      <!-- Page Body Routed View -->
+      <main class="page-body-container">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <app-toast-container></app-toast-container>
   </div>
-
-  <!-- Toast Notification Overlay -->
+} @else {
+  <router-outlet></router-outlet>
   <app-toast-container></app-toast-container>
-</div>
+}

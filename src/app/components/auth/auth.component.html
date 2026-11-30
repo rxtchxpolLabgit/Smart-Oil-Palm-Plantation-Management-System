@@ -1,0 +1,338 @@
+<div class="auth-page">
+  <div class="auth-shell">
+    <!-- Left Brand / Info Panel -->
+    <div class="auth-brand-panel">
+      <div class="brand-top">
+        <div class="brand-logo-row">
+          <div class="brand-icon-box">
+            <span class="material-symbols-rounded">eco</span>
+          </div>
+          <div>
+            <h1 class="brand-name">SMART PALM</h1>
+            <p class="brand-sub">Smart Oil Palm Plantation System</p>
+          </div>
+        </div>
+
+        <div class="sim-pill">
+          <span class="pulse-dot"></span>
+          <span>PROTOTYPE &bull; SIMULATION MODE</span>
+        </div>
+
+        <h2 class="hero-headline">
+          ระบบบริหารจัดการสวนปาล์มน้ำมันอัจฉริยะด้วย AI และ IoT
+        </h2>
+        <p class="hero-desc">
+          ติดตามข้อมูลเซนเซอร์แบบเรียลไทม์ พยากรณ์ความชื้นในดินล่วงหน้า 6 ชั่วโมง
+          วางแผนการให้น้ำ-ใส่ปุ๋ย และสรุปผลผลิต-บัญชีครบจบในที่เดียว
+        </p>
+
+        <div class="feature-list">
+          <div class="feature-item">
+            <span class="material-symbols-rounded">sensors</span>
+            <span>IoT Monitoring จำลองเซนเซอร์ 5 ประเภท</span>
+          </div>
+          <div class="feature-item">
+            <span class="material-symbols-rounded">psychology</span>
+            <span>AI Moisture Prediction วิเคราะห์แนวโน้ม 6 ชม.</span>
+          </div>
+          <div class="feature-item">
+            <span class="material-symbols-rounded">account_balance_wallet</span>
+            <span>จัดการแปลงปลูก ผลผลิต และรายรับ-รายจ่าย</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-account-box">
+        <div class="demo-header">
+          <span class="material-symbols-rounded">key</span>
+          <span>บัญชีทดลองใช้งาน (Demo Account)</span>
+        </div>
+        <div class="demo-creds">
+          <div><strong>อีเมล:</strong> admin@smartpalm.th</div>
+          <div><strong>รหัสผ่าน:</strong> password123</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Auth Form Card -->
+    <div class="auth-form-panel">
+      <!-- Mode Switcher Tabs -->
+      @if (mode() !== 'reset') {
+        <div class="auth-tabs">
+          <button
+            type="button"
+            class="auth-tab"
+            [class.active]="mode() === 'login'"
+            (click)="switchMode('login')">
+            <span class="material-symbols-rounded">login</span>
+            เข้าสู่ระบบ
+          </button>
+          <button
+            type="button"
+            class="auth-tab"
+            [class.active]="mode() === 'register'"
+            (click)="switchMode('register')">
+            <span class="material-symbols-rounded">person_add</span>
+            สมัครสมาชิก
+          </button>
+        </div>
+      } @else {
+        <div class="reset-header-bar">
+          <button type="button" class="back-btn" (click)="switchMode('login')">
+            <span class="material-symbols-rounded">arrow_back</span>
+            กลับหน้าเข้าสู่ระบบ
+          </button>
+          <span class="reset-badge">รีเซ็ตรหัสผ่าน</span>
+        </div>
+      }
+
+      <!-- Alert Messages -->
+      @if (errorMessage()) {
+        <div class="alert-box error">
+          <span class="material-symbols-rounded">error</span>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+      @if (successMessage()) {
+        <div class="alert-box success">
+          <span class="material-symbols-rounded">check_circle</span>
+          <span>{{ successMessage() }}</span>
+        </div>
+      }
+
+      <!-- LOGIN FORM -->
+      @if (mode() === 'login') {
+        <form class="auth-form" (ngSubmit)="onLoginSubmit()">
+          <div class="form-intro">
+            <h3>ยินดีต้อนรับกลับมา</h3>
+            <p>กรอกอีเมลและรหัสผ่านเพื่อเข้าสู่ระบบจัดการสวนปาล์ม</p>
+          </div>
+
+          <div class="form-group">
+            <label for="loginEmail">อีเมล (Email)</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">mail</span>
+              <input
+                id="loginEmail"
+                name="loginEmail"
+                type="email"
+                [(ngModel)]="loginEmail"
+                placeholder="name@example.com"
+                autocomplete="email"
+                required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="loginPassword">รหัสผ่าน (Password)</label>
+              <button type="button" class="link-btn" (click)="switchMode('reset')">
+                ลืมรหัสผ่าน?
+              </button>
+            </div>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">lock</span>
+              <input
+                id="loginPassword"
+                name="loginPassword"
+                [type]="showLoginPassword() ? 'text' : 'password'"
+                [(ngModel)]="loginPassword"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                required />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                (click)="showLoginPassword.set(!showLoginPassword())"
+                title="แสดง/ซ่อนรหัสผ่าน">
+                <span class="material-symbols-rounded">
+                  {{ showLoginPassword() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary submit-btn">
+            <span class="material-symbols-rounded">login</span>
+            เข้าสู่ระบบ
+          </button>
+
+          <button type="button" class="btn btn-outline demo-fill-btn" (click)="fillDemoAccount()">
+            <span class="material-symbols-rounded">auto_fix_high</span>
+            กรอกบัญชีทดลองอัตโนมัติ (Demo)
+          </button>
+
+          <p class="switch-hint">
+            ยังไม่มีบัญชีผู้ใช้งาน?
+            <button type="button" class="link-btn" (click)="switchMode('register')">สมัครสมาชิกใหม่</button>
+          </p>
+        </form>
+      }
+
+      <!-- REGISTER FORM -->
+      @if (mode() === 'register') {
+        <form class="auth-form" (ngSubmit)="onRegisterSubmit()">
+          <div class="form-intro">
+            <h3>สร้างบัญชีผู้ใช้งานใหม่</h3>
+            <p>ลงทะเบียนเพื่อเริ่มบริหารจัดการแปลงปาล์มน้ำมันของคุณ</p>
+          </div>
+
+          <div class="form-group">
+            <label for="regFullName">ชื่อ-นามสกุล</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">person</span>
+              <input
+                id="regFullName"
+                name="regFullName"
+                type="text"
+                [(ngModel)]="regFullName"
+                placeholder="เช่น สมชาย ใจดี"
+                required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regRole">บทบาทในสวน (Role)</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">badge</span>
+              <select id="regRole" name="regRole" [(ngModel)]="regRole">
+                <option value="เจ้าของสวน • Owner">เจ้าของสวน • Owner</option>
+                <option value="ผู้จัดการสวน • Admin">ผู้จัดการสวน • Admin</option>
+                <option value="นักวิชาการเกษตร • Agronomist">นักวิชาการเกษตร • Agronomist</option>
+                <option value="เจ้าหน้าที่ดูแลแปลง • Staff">เจ้าหน้าที่ดูแลแปลง • Staff</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="regEmail">อีเมล (Email)</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">mail</span>
+              <input
+                id="regEmail"
+                name="regEmail"
+                type="email"
+                [(ngModel)]="regEmail"
+                placeholder="name@example.com"
+                autocomplete="email"
+                required />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="regPassword">รหัสผ่าน (อย่างน้อย 6 ตัว)</label>
+              <div class="input-wrap">
+                <span class="material-symbols-rounded input-icon">lock</span>
+                <input
+                  id="regPassword"
+                  name="regPassword"
+                  [type]="showRegisterPassword() ? 'text' : 'password'"
+                  [(ngModel)]="regPassword"
+                  placeholder="••••••"
+                  required />
+                <button
+                  type="button"
+                  class="toggle-pw-btn"
+                  (click)="showRegisterPassword.set(!showRegisterPassword())">
+                  <span class="material-symbols-rounded">
+                    {{ showRegisterPassword() ? 'visibility_off' : 'visibility' }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="regConfirmPassword">ยืนยันรหัสผ่าน</label>
+              <div class="input-wrap">
+                <span class="material-symbols-rounded input-icon">lock_reset</span>
+                <input
+                  id="regConfirmPassword"
+                  name="regConfirmPassword"
+                  [type]="showRegisterPassword() ? 'text' : 'password'"
+                  [(ngModel)]="regConfirmPassword"
+                  placeholder="••••••"
+                  required />
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary submit-btn">
+            <span class="material-symbols-rounded">person_add</span>
+            สมัครสมาชิกและเข้าสู่ระบบ
+          </button>
+
+          <p class="switch-hint">
+            มีบัญชีอยู่แล้ว?
+            <button type="button" class="link-btn" (click)="switchMode('login')">เข้าสู่ระบบ</button>
+          </p>
+        </form>
+      }
+
+      <!-- RESET PASSWORD FORM -->
+      @if (mode() === 'reset') {
+        <form class="auth-form" (ngSubmit)="onResetSubmit()">
+          <div class="form-intro">
+            <h3>ตั้งรหัสผ่านใหม่</h3>
+            <p>กรอกอีเมลที่ลงทะเบียนไว้เพื่อกำหนดรหัสผ่านใหม่</p>
+          </div>
+
+          <div class="form-group">
+            <label for="resetEmail">อีเมลของบัญชี (Email)</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">mail</span>
+              <input
+                id="resetEmail"
+                name="resetEmail"
+                type="email"
+                [(ngModel)]="resetEmail"
+                placeholder="admin@smartpalm.th"
+                required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="resetNewPassword">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">lock</span>
+              <input
+                id="resetNewPassword"
+                name="resetNewPassword"
+                [type]="showResetPassword() ? 'text' : 'password'"
+                [(ngModel)]="resetNewPassword"
+                placeholder="••••••"
+                required />
+              <button
+                type="button"
+                class="toggle-pw-btn"
+                (click)="showResetPassword.set(!showResetPassword())">
+                <span class="material-symbols-rounded">
+                  {{ showResetPassword() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="resetConfirmPassword">ยืนยันรหัสผ่านใหม่</label>
+            <div class="input-wrap">
+              <span class="material-symbols-rounded input-icon">lock_reset</span>
+              <input
+                id="resetConfirmPassword"
+                name="resetConfirmPassword"
+                [type]="showResetPassword() ? 'text' : 'password'"
+                [(ngModel)]="resetConfirmPassword"
+                placeholder="••••••"
+                required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary submit-btn">
+            <span class="material-symbols-rounded">save</span>
+            บันทึกรหัสผ่านใหม่
+          </button>
+        </form>
+      }
+    </div>
+  </div>
+</div>

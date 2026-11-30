@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from './components/layout/sidebar/sidebar.component';
 import { TopbarComponent } from './components/layout/topbar/topbar.component';
 import { ToastContainerComponent } from './components/layout/toast-container/toast-container.component';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -11,4 +12,6 @@ import { ToastContainerComponent } from './components/layout/toast-container/toa
   templateUrl: './app.html',
   styleUrls: ['./app.scss']
 })
-export class App {}
+export class App {
+  public authService = inject(AuthService);
+}

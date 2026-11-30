@@ -117,16 +117,117 @@
       }
     </div>
 
-    <!-- User Profile Chip -->
-    <div class="user-profile-chip" (click)="toggleProfile()">
-      <div class="avatar-circle">
-        <span>กภ</span>
+    <!-- User Profile Chip & Dropdown -->
+    <div class="profile-menu-wrap">
+      <div class="user-profile-chip" (click)="toggleProfile()">
+        <div class="avatar-circle">
+          <span>{{ authService.currentUser()?.initials || 'SP' }}</span>
+        </div>
+        <div class="user-meta">
+          <span class="user-name">{{ authService.currentUser()?.fullName || 'ผู้ใช้งานระบบ' }}</span>
+          <span class="user-role">{{ authService.currentUser()?.role || 'SMART PALM' }}</span>
+        </div>
+        <span class="material-symbols-rounded arrow-icon">keyboard_arrow_down</span>
       </div>
-      <div class="user-meta">
-        <span class="user-name">ดร. กิตติภพ ปาล์มทองคำ</span>
-        <span class="user-role">ผู้จัดการสวน &bull; Admin</span>
-      </div>
-      <span class="material-symbols-rounded arrow-icon">keyboard_arrow_down</span>
+
+      @if (showProfileModal()) {
+        <div class="profile-dropdown">
+          <div class="profile-dropdown-header">
+            <div class="avatar-circle lg">{{ authService.currentUser()?.initials || 'SP' }}</div>
+            <div class="profile-info">
+              <div class="p-name">{{ authService.currentUser()?.fullName }}</div>
+              <div class="p-email">{{ authService.currentUser()?.email }}</div>
+              <span class="p-role-badge">{{ authService.currentUser()?.role }}</span>
+            </div>
+          </div>
+
+          <div class="profile-dropdown-actions">
+            <button type="button" class="profile-action-btn" (click)="openChangePasswordModal()">
+              <span class="material-symbols-rounded">lock_reset</span>
+              <span>เปลี่ยนรหัสผ่าน (Change Password)</span>
+            </button>
+            <button type="button" class="profile-action-btn danger" (click)="logout()">
+              <span class="material-symbols-rounded">logout</span>
+              <span>ออกจากระบบ (Logout)</span>
+            </button>
+          </div>
+        </div>
+      }
     </div>
   </div>
 </header>
+
+<!-- Change Password Modal -->
+@if (showChangePasswordModal()) {
+  <div class="pw-modal-backdrop" (click)="closeChangePasswordModal()">
+    <div class="pw-modal-card" (click)="$event.stopPropagation()">
+      <div class="pw-modal-header">
+        <div class="pw-title-group">
+          <span class="material-symbols-rounded pw-icon">lock_reset</span>
+          <div>
+            <h3>เปลี่ยนรหัสผ่าน</h3>
+            <p>{{ authService.currentUser()?.email }}</p>
+          </div>
+        </div>
+        <button type="button" class="close-modal-btn" (click)="closeChangePasswordModal()">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      @if (pwError()) {
+        <div class="pw-alert-error">
+          <span class="material-symbols-rounded">error</span>
+          <span>{{ pwError() }}</span>
+        </div>
+      }
+
+      <form class="pw-form" (ngSubmit)="submitChangePassword()">
+        <div class="pw-field">
+          <label for="curPw">รหัสผ่านปัจจุบัน</label>
+          <input
+            id="curPw"
+            name="curPw"
+            [type]="showPasswords() ? 'text' : 'password'"
+            [(ngModel)]="currentPassword"
+            placeholder="กรอกรหัสผ่านปัจจุบัน"
+            required />
+        </div>
+
+        <div class="pw-field">
+          <label for="newPw">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>
+          <input
+            id="newPw"
+            name="newPw"
+            [type]="showPasswords() ? 'text' : 'password'"
+            [(ngModel)]="newPassword"
+            placeholder="กรอกรหัสผ่านใหม่"
+            required />
+        </div>
+
+        <div class="pw-field">
+          <label for="confPw">ยืนยันรหัสผ่านใหม่</label>
+          <input
+            id="confPw"
+            name="confPw"
+            [type]="showPasswords() ? 'text' : 'password'"
+            [(ngModel)]="confirmNewPassword"
+            placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+            required />
+        </div>
+
+        <label class="show-pw-check">
+          <input type="checkbox" [checked]="showPasswords()" (change)="showPasswords.set(!showPasswords())" />
+          <span>แสดงรหัสผ่าน</span>
+        </label>
+
+        <div class="pw-modal-footer">
+          <button type="button" class="btn btn-outline" (click)="closeChangePasswordModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">
+            <span class="material-symbols-rounded">save</span>
+            บันทึกรหัสผ่านใหม่
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
