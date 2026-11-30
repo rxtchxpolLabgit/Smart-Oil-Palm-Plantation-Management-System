@@ -2,6 +2,8 @@
 ### Smart Oil Palm Plantation Management System
 **ระบบบริหารจัดการสวนปาล์มน้ำมันอัจฉริยะด้วย AI และ IoT**
 
+🌐 **Live Demo (เปิดใช้งานผ่านเว็บได้เลย):** https://rxtchxpolLabgit.github.io/Smart-Oil-Palm-Plantation-Management-System/
+
 ---
 
 ![SMART PALM](https://img.shields.io/badge/Angular-21.2-10b981?style=for-the-badge&logo=angular)
