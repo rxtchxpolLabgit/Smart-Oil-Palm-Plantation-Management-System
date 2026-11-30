@@ -1,0 +1,425 @@
+<div class="water-fert-container">
+  <!-- Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-normal">WATER & FERTILIZER MANAGEMENT</span>
+        <span class="badge badge-sim">Agronomy Decision Support</span>
+      </div>
+      <h1 class="page-title">ระบบจัดการน้ำและปุ๋ยสวนปาล์ม</h1>
+      <p class="page-subtitle">Precision Water Balance & Soil Chemistry Readiness Guidance</p>
+    </div>
+
+    <!-- Tab Buttons -->
+    <div class="tabs-toggle">
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab() === 'watering'" 
+        (click)="activeTab.set('watering')">
+        <span class="material-symbols-rounded">water_drop</span>
+        <span>ระบบจัดการน้ำ (Irrigation)</span>
+      </button>
+      <button 
+        class="tab-btn" 
+        [class.active]="activeTab() === 'fertilizer'" 
+        (click)="activeTab.set('fertilizer')">
+        <span class="material-symbols-rounded">science</span>
+        <span>ระบบจัดการปุ๋ย (Fertilizer)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: WATERING SYSTEM -->
+  @if (activeTab() === 'watering') {
+    <div class="tab-content-zone">
+      <!-- Water Advisory Banner -->
+      <div class="palm-card advisory-card" [class.alert-danger]="wfService.getIrrigationAdvisory().recommendation === 'WATERLOGGED_RISK'" [class.alert-warn]="wfService.getIrrigationAdvisory().recommendation === 'DO_WATER'">
+        <div class="advisory-icon-box">
+          <span class="material-symbols-rounded">
+            {{ wfService.getIrrigationAdvisory().recommendation === 'DO_WATER' ? 'water_drop' : 'check_circle' }}
+          </span>
+        </div>
+        <div class="advisory-text">
+          <div class="advisory-top-row">
+            <h3>{{ wfService.getIrrigationAdvisory().title }}</h3>
+            <span class="badge" [class.badge-warning]="wfService.getIrrigationAdvisory().recommendation === 'DO_WATER'" [class.badge-normal]="wfService.getIrrigationAdvisory().recommendation === 'OPTIMAL_WAIT'" [class.badge-danger]="wfService.getIrrigationAdvisory().recommendation === 'WATERLOGGED_RISK'">
+              ระดับความเร่งด่วน: {{ wfService.getIrrigationAdvisory().urgency }}
+            </span>
+          </div>
+          <p class="advisory-desc">{{ wfService.getIrrigationAdvisory().message }}</p>
+          <div class="advisory-window">
+            <span class="material-symbols-rounded">schedule</span>
+            <span>ช่วงเวลาที่แนะนำ: <strong>{{ wfService.getIrrigationAdvisory().targetWindowTh }}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Row -->
+      <div class="water-metrics-grid">
+        <div class="palm-card stat-metric-card">
+          <div class="stat-top">
+            <span class="stat-label">ความชื้นในดินปัจจุบัน</span>
+            <div class="stat-icon"><span class="material-symbols-rounded">water_drop</span></div>
+          </div>
+          <div class="stat-value-group">
+            <span class="stat-value text-neon">{{ currentMoisture }}</span>
+            <span class="stat-unit">% (ระดับ 30 ซม.)</span>
+          </div>
+          <div class="stat-footer">
+            <span>เกณฑ์แนะนำสำหรับปาล์ม: 45% - 65%</span>
+          </div>
+        </div>
+
+        <div class="palm-card stat-metric-card">
+          <div class="stat-top">
+            <span class="stat-label">ปริมาณน้ำฝนสะสม (24 ชม.)</span>
+            <div class="stat-icon"><span class="material-symbols-rounded">rainy</span></div>
+          </div>
+          <div class="stat-value-group">
+            <span class="stat-value">{{ currentRain }}</span>
+            <span class="stat-unit">mm</span>
+          </div>
+          <div class="stat-footer">
+            <span>ช่วยลดความถี่ในการเปิดระบบน้ำ</span>
+          </div>
+        </div>
+
+        <div class="palm-card stat-metric-card">
+          <div class="stat-top">
+            <span class="stat-label">จำนวนครั้งให้น้ำเดือนนี้</span>
+            <div class="stat-icon"><span class="material-symbols-rounded">history</span></div>
+          </div>
+          <div class="stat-value-group">
+            <span class="stat-value">{{ wfService.wateringLogs().length }}</span>
+            <span class="stat-unit">ครั้ง</span>
+          </div>
+          <div class="stat-footer">
+            <span>บันทึกล่าสุด: {{ wfService.wateringLogs()[0]?.date || '-' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Watering History Table -->
+      <div class="palm-card table-wrapper-card">
+        <div class="card-header-flex">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">format_list_bulleted</span></div>
+            <div>
+              <h3>ประวัติการให้น้ำในแปลงสวน</h3>
+              <p class="subtitle">บันทึกเวลาเปิดน้ำ ปริมาณน้ำ และความชื้นก่อน-หลัง</p>
+            </div>
+          </div>
+          <button class="btn btn-primary" (click)="openAddWaterModal()">
+            <span class="material-symbols-rounded">add</span> บันทึกการให้น้ำใหม่
+          </button>
+        </div>
+
+        <div class="palm-table-container">
+          <table class="palm-table">
+            <thead>
+              <tr>
+                <th>วันที่ / เวลา</th>
+                <th>แปลงปลูก</th>
+                <th>ระยะเวลาเปิดน้ำ</th>
+                <th>ปริมาณน้ำ (ลิตร)</th>
+                <th>ระบบน้ำ</th>
+                <th>ความชื้นก่อนเปิด</th>
+                <th>ผู้ดำเนินการ</th>
+                <th>หมายเหตุ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of wfService.wateringLogs(); track row.id) {
+                <tr>
+                  <td><strong>{{ row.date }}</strong> ({{ row.time }} น.)</td>
+                  <td>{{ row.plotName }}</td>
+                  <td>{{ row.durationMinutes }} นาที</td>
+                  <td>{{ row.waterVolumeLiters | number }} ลิตร</td>
+                  <td><span class="badge badge-normal">{{ row.method }}</span></td>
+                  <td><span class="text-neon font-bold">{{ row.beforeMoisturePercent }}%</span></td>
+                  <td>{{ row.operator }}</td>
+                  <td class="text-secondary">{{ row.notes || '-' }}</td>
+                  <td>
+                    <div class="action-btn-group">
+                      <button class="btn-icon" (click)="openEditWaterModal(row)" title="แก้ไข">
+                        <span class="material-symbols-rounded">edit</span>
+                      </button>
+                      <button class="btn-icon danger" (click)="deleteWaterRecord(row.id)" title="ลบ">
+                        <span class="material-symbols-rounded">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="9" class="empty-state">ไม่มีประวัติการให้น้ำ</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: FERTILIZER SYSTEM -->
+  @if (activeTab() === 'fertilizer') {
+    <div class="tab-content-zone">
+      <!-- Fertilizer Advisory Note -->
+      <div class="palm-card fert-advisory-card" [class.ready]="wfService.getFertilizerAdvisory().canFertilize" [class.not-ready]="!wfService.getFertilizerAdvisory().canFertilize">
+        <div class="card-header-flex">
+          <div class="card-title-group">
+            <div class="icon-box">
+              <span class="material-symbols-rounded">
+                {{ wfService.getFertilizerAdvisory().canFertilize ? 'check_circle' : 'warning' }}
+              </span>
+            </div>
+            <div>
+              <h3>คำแนะนำช่วงเวลาที่ควรพิจารณาใส่ปุ๋ย (Environmental Readiness)</h3>
+              <p class="subtitle">วิเคราะห์จากความชื้นในดิน ค่ากรด-ด่าง (pH) และโอกาสฝนตกหนักชะล้าง</p>
+            </div>
+          </div>
+          <span class="badge" [class.badge-normal]="wfService.getFertilizerAdvisory().canFertilize" [class.badge-warning]="!wfService.getFertilizerAdvisory().canFertilize">
+            {{ wfService.getFertilizerAdvisory().statusText }}
+          </span>
+        </div>
+
+        <div class="fert-condition-checks">
+          <div class="condition-box">
+            <div class="c-title">
+              <span class="material-symbols-rounded">water_drop</span>
+              <span>1. สภาพความชื้นในดิน</span>
+            </div>
+            <p>{{ wfService.getFertilizerAdvisory().conditionAnalysis.soilMoistureStatus }}</p>
+          </div>
+
+          <div class="condition-box">
+            <div class="c-title">
+              <span class="material-symbols-rounded">science</span>
+              <span>2. สภาพกรด-ด่างในดิน (pH)</span>
+            </div>
+            <p>{{ wfService.getFertilizerAdvisory().conditionAnalysis.soilPhStatus }}</p>
+          </div>
+
+          <div class="condition-box">
+            <div class="c-title">
+              <span class="material-symbols-rounded">rainy</span>
+              <span>3. ความเสี่ยงฝนชะล้างปุ๋ย</span>
+            </div>
+            <p>{{ wfService.getFertilizerAdvisory().conditionAnalysis.rainRiskStatus }}</p>
+          </div>
+        </div>
+
+        <div class="timing-recommend-bar">
+          <span class="material-symbols-rounded">wb_sunny</span>
+          <span>จังหวะเวลาที่แนะนำ: <strong>{{ wfService.getFertilizerAdvisory().recommendedTiming }}</strong></span>
+        </div>
+      </div>
+
+      <!-- Fertilizer History Table -->
+      <div class="palm-card table-wrapper-card">
+        <div class="card-header-flex">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">inventory</span></div>
+            <div>
+              <h3>บันทึกประวัติการใส่ปุ๋ยในสวน</h3>
+              <p class="subtitle">บันทึกประเภทปุ๋ย วันที่ใส่ วิธีการหว่าน และสภาพแวดล้อมขณะใส่</p>
+            </div>
+          </div>
+          <button class="btn btn-gold" (click)="openAddFertModal()">
+            <span class="material-symbols-rounded">add</span> บันทึกการใส่ปุ๋ยใหม่
+          </button>
+        </div>
+
+        <div class="palm-table-container">
+          <table class="palm-table">
+            <thead>
+              <tr>
+                <th>วันที่</th>
+                <th>แปลงปลูก</th>
+                <th>ประเภทปุ๋ย</th>
+                <th>ปริมาณ (กก.)</th>
+                <th>วิธีการใส่</th>
+                <th>ค่า pH ในดินขณะใส่</th>
+                <th>ฝน 24 ชม. ที่ผ่านมา</th>
+                <th>ผู้ดำเนินการ</th>
+                <th>หมายเหตุ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of wfService.fertilizerLogs(); track row.id) {
+                <tr>
+                  <td><strong>{{ row.date }}</strong></td>
+                  <td>{{ row.plotName }}</td>
+                  <td><strong style="color: var(--gold-400)">{{ row.fertilizerType }}</strong></td>
+                  <td>{{ row.amountKg | number }} กก.</td>
+                  <td>{{ row.applicationMethod }}</td>
+                  <td>{{ row.soilPhAtApplication }} pH</td>
+                  <td>{{ row.rainfallLast24h }} mm</td>
+                  <td>{{ row.operator }}</td>
+                  <td class="text-secondary">{{ row.notes || '-' }}</td>
+                  <td>
+                    <div class="action-btn-group">
+                      <button class="btn-icon" (click)="openEditFertModal(row)" title="แก้ไข">
+                        <span class="material-symbols-rounded">edit</span>
+                      </button>
+                      <button class="btn-icon danger" (click)="deleteFertRecord(row.id)" title="ลบ">
+                        <span class="material-symbols-rounded">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="10" class="empty-state">ไม่มีบันทึกการใส่ปุ๋ย</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ADD / EDIT WATERING MODAL -->
+  @if (showWaterModal()) {
+    <div class="modal-backdrop" (click)="closeWaterModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingWaterRecord ? 'แก้ไขบันทึกการให้น้ำ' : 'บันทึกการให้น้ำใหม่' }}</h3>
+          <button class="btn btn-ghost" (click)="closeWaterModal()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>วันที่ให้น้ำ</label>
+              <input type="date" class="form-control" [(ngModel)]="waterForm.date">
+            </div>
+            <div class="form-group">
+              <label>เวลาที่เริ่มเปิดน้ำ</label>
+              <input type="time" class="form-control" [(ngModel)]="waterForm.time">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>เลือกแปลงปลูกปาล์ม</label>
+            <select class="form-control" [(ngModel)]="waterForm.plotId">
+              @for (plot of farmService.plots(); track plot.id) {
+                <option [value]="plot.id">{{ plot.name }} ({{ plot.areaRai }} ไร่)</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>ระยะเวลาเปิดน้ำ (นาที)</label>
+              <input type="number" class="form-control" [(ngModel)]="waterForm.durationMinutes">
+            </div>
+            <div class="form-group">
+              <label>ปริมาณน้ำโดยประมาณ (ลิตร)</label>
+              <input type="number" class="form-control" [(ngModel)]="waterForm.waterVolumeLiters">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>วิธีการให้น้ำ</label>
+            <select class="form-control" [(ngModel)]="waterForm.method">
+              <option value="สปริงเกอร์เหวี่ยงรอบโคน">สปริงเกอร์เหวี่ยงรอบโคน (แนะนำ)</option>
+              <option value="มินิสปริงเกอร์">มินิสปริงเกอร์</option>
+              <option value="น้ำหยด">ระบบน้ำหยดใต้ดิน</option>
+              <option value="ร่องน้ำสวน">ร่องน้ำสวนปาล์ม</option>
+            </select>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>ความชื้นในดินก่อนเปิดน้ำ (%)</label>
+              <input type="number" class="form-control" [(ngModel)]="waterForm.beforeMoisturePercent">
+            </div>
+            <div class="form-group">
+              <label>ผู้รับผิดชอบ / ผู้ดูแล</label>
+              <input type="text" class="form-control" [(ngModel)]="waterForm.operator">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>หมายเหตุเพิ่มเติม</label>
+            <textarea class="form-control" [(ngModel)]="waterForm.notes" placeholder="ระบุรายละเอียดเพิ่มเติม..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeWaterModal()">ยกเลิก</button>
+          <button class="btn btn-primary" (click)="saveWaterRecord()">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ADD / EDIT FERTILIZER MODAL -->
+  @if (showFertModal()) {
+    <div class="modal-backdrop" (click)="closeFertModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingFertRecord ? 'แก้ไขบันทึกการใส่ปุ๋ย' : 'บันทึกการใส่ปุ๋ยใหม่' }}</h3>
+          <button class="btn btn-ghost" (click)="closeFertModal()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>วันที่ใส่ปุ๋ย</label>
+              <input type="date" class="form-control" [(ngModel)]="fertForm.date">
+            </div>
+            <div class="form-group">
+              <label>แปลงปลูกปาล์ม</label>
+              <select class="form-control" [(ngModel)]="fertForm.plotId">
+                @for (plot of farmService.plots(); track plot.id) {
+                  <option [value]="plot.id">{{ plot.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>ประเภทปุ๋ย</label>
+            <input type="text" class="form-control" [(ngModel)]="fertForm.fertilizerType" placeholder="เช่น แม่ปุ๋ย 0-0-60, 21-0-0, โดโลไมท์, โบรอน">
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>ปริมาณปุ๋ยรวม (กก.)</label>
+              <input type="number" class="form-control" [(ngModel)]="fertForm.amountKg">
+            </div>
+            <div class="form-group">
+              <label>วิธีการใส่</label>
+              <select class="form-control" [(ngModel)]="fertForm.applicationMethod">
+                <option value="หว่านทรงพุ่มห่างโคน 1.5 ม.">หว่านทรงพุ่มห่างโคน 1.5 ม.</option>
+                <option value="หว่านกระจายใต้ทรงพุ่ม">หว่านกระจายใต้ทรงพุ่ม</option>
+                <option value="หยอดหลุมรอบโคน">หยอดหลุมรอบโคน</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>ผู้ดำเนินการ / ทีมงาน</label>
+            <input type="text" class="form-control" [(ngModel)]="fertForm.operator">
+          </div>
+
+          <div class="form-group">
+            <label>หมายเหตุ</label>
+            <textarea class="form-control" [(ngModel)]="fertForm.notes" placeholder="เช่น ดินมีความชื้นหมาดหลังฝนทิ้งช่วง 1 วัน..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeFertModal()">ยกเลิก</button>
+          <button class="btn btn-gold" (click)="saveFertRecord()">บันทึกข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

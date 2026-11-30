@@ -1,0 +1,373 @@
+<div class="settings-container">
+  <!-- Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-sim">
+          <span class="pulse-dot"></span> SIMULATION MODE
+        </span>
+        <span class="badge badge-normal">IoT CONFIGURATION HUB</span>
+      </div>
+      <h1 class="page-title">การตั้งค่าระบบและการจำลอง IoT</h1>
+      <p class="page-subtitle">ควบคุมพารามิเตอร์ Software Simulation และตรวจสอบความพร้อมการเชื่อมต่ออุปกรณ์ฮาร์ดแวร์จริง</p>
+    </div>
+
+    <!-- Mode Badge -->
+    <div class="mode-pill-box">
+      <div class="active-mode">
+        <span class="pulse-dot"></span>
+        <span>โหมดปัจจุบัน: <strong>SIMULATION MODE</strong></span>
+      </div>
+      <button class="btn btn-outline-gold btn-sm" (click)="attemptSwitchToLiveMode()">
+        <span class="material-symbols-rounded">sensors</span> สลับไป LIVE IoT MODE
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings Navigation Tabs -->
+  <div class="tabs-nav-bar">
+    <button class="t-btn" [class.active]="activeTab() === 'simulation'" (click)="activeTab.set('simulation')">
+      <span class="material-symbols-rounded">tune</span>
+      <span>A. Simulation Settings (ตั้งค่าจำลองข้อมูล)</span>
+    </button>
+    <button class="t-btn" [class.active]="activeTab() === 'devices'" (click)="activeTab.set('devices')">
+      <span class="material-symbols-rounded">developer_board</span>
+      <span>B. IoT Device Settings (อุปกรณ์โหนด)</span>
+    </button>
+    <button class="t-btn" [class.active]="activeTab() === 'api'" (click)="activeTab.set('api')">
+      <span class="material-symbols-rounded">api</span>
+      <span>C. REST API & Architecture</span>
+    </button>
+  </div>
+
+  <!-- TAB A: SIMULATION SETTINGS -->
+  @if (activeTab() === 'simulation') {
+    <div class="tab-content-zone">
+      <!-- Master Toggle & Speed Card -->
+      <div class="palm-card speed-master-card">
+        <div class="sm-left">
+          <div class="sm-title-row">
+            <span class="material-symbols-rounded master-icon">toggle_on</span>
+            <div>
+              <h3>เปิด/ปิด ระบบจำลองเซนเซอร์ (Simulation Engine Master)</h3>
+              <p class="subtitle">สลับการทำงานของลูปจับเวลาสร้างข้อมูลจำลองแบบเรียลไทม์</p>
+            </div>
+          </div>
+
+          <div class="sm-controls">
+            @if (sensorSim.config().isRunning) {
+              <button class="btn btn-outline" (click)="sensorSim.stopSimulation()">
+                <span class="material-symbols-rounded">pause</span> พักการจำลองชั่วคราว (Pause)
+              </button>
+            } @else {
+              <button class="btn btn-primary" (click)="sensorSim.startSimulation()">
+                <span class="material-symbols-rounded">play_arrow</span> เปิดการจำลองต่อ (Start)
+              </button>
+            }
+            <button class="btn btn-ghost" (click)="sensorSim.resetSimulation()">
+              <span class="material-symbols-rounded">restart_alt</span> รีเซ็ตเป็นค่าเริ่มต้น
+            </button>
+          </div>
+        </div>
+
+        <div class="sm-right">
+          <label class="speed-label">ความเร็วในการสุ่มอัปเดต (Simulation Tick Rate):</label>
+          <div class="speed-pills">
+            <button class="sp-btn" [class.active]="sensorSim.config().intervalSeconds === 1" (click)="setSpeed(1)">
+              1 วินาที (เร็วสุด)
+            </button>
+            <button class="sp-btn" [class.active]="sensorSim.config().intervalSeconds === 3" (click)="setSpeed(3)">
+              3 วินาที (มาตรฐาน)
+            </button>
+            <button class="sp-btn" [class.active]="sensorSim.config().intervalSeconds === 5" (click)="setSpeed(5)">
+              5 วินาที (นุ่มนวล)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Environmental Triggers -->
+      <div class="palm-card triggers-card">
+        <div class="card-header-flex">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">thunderstorm</span></div>
+            <div>
+              <h3>สั่งจำลองสถานการณ์สภาพแวดล้อมเฉพาะ (Scenario Triggers)</h3>
+              <p class="subtitle">ทดสอบพฤติกรรมของกราฟและระบบแจ้งเตือนอัตโนมัติ</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="triggers-buttons-grid">
+          <div class="trigger-box" [class.active]="sensorSim.config().rainSimulationActive">
+            <div class="tb-top">
+              <span class="material-symbols-rounded">rainy</span>
+              <h4>จำลองสถานการณ์ฝนตกชุกสะสม</h4>
+            </div>
+            <p>เพิ่มปริมาณฝนสะสม ดันความชื้นในดินขึ้นสู่ 75-85% และลดอุณหภูมิอากาศ</p>
+            <button class="btn btn-sm btn-outline" (click)="sensorSim.toggleRainSimulation()">
+              {{ sensorSim.config().rainSimulationActive ? 'ยกเลิกโหมดฝนตก' : 'เริ่มจำลองฝนตก' }}
+            </button>
+          </div>
+
+          <div class="trigger-box" [class.active]="sensorSim.config().droughtSimulationActive">
+            <div class="tb-top">
+              <span class="material-symbols-rounded" style="color: var(--gold-400)">wb_sunny</span>
+              <h4>จำลองสภาพแดดร้อนจัด ดินแล้ง</h4>
+            </div>
+            <p>เพิ่มอุณหภูมิสูดถึง 37°C ลดความชื้นในดินลงต่ำกว่า 30% เพื่อทดสอบแจ้งเตือนวิกฤต</p>
+            <button class="btn btn-sm btn-outline-gold" (click)="sensorSim.toggleDroughtSimulation()">
+              {{ sensorSim.config().droughtSimulationActive ? 'ยกเลิกโหมดแล้ง' : 'เริ่มจำลองดินแล้ง' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Overrides Sliders Form -->
+      <div class="palm-card overrides-card">
+        <div class="card-header-flex">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">sliders</span></div>
+            <div>
+              <h3>ปรับตั้งค่าตัวแปรจำลองด้วยตนเอง (Manual Variable Override)</h3>
+              <p class="subtitle">ปรับสไลเดอร์เพื่อกำหนดค่าเซนเซอร์ตามต้องการได้ทันที</p>
+            </div>
+          </div>
+          @if (sensorSim.config().manualOverride) {
+            <span class="badge badge-warning">Manual Override Active</span>
+          }
+        </div>
+
+        <div class="sliders-grid">
+          <div class="slider-item">
+            <div class="sl-header">
+              <span>ความชื้นในดิน (Soil Moisture)</span>
+              <strong>{{ manualValues.soilMoisture }}%</strong>
+            </div>
+            <input type="range" min="15" max="90" step="0.5" class="slider-range" [(ngModel)]="manualValues.soilMoisture" (change)="applyManualOverrides()">
+          </div>
+
+          <div class="slider-item">
+            <div class="sl-header">
+              <span>ค่ากรด-ด่างในดิน (Soil pH)</span>
+              <strong>{{ manualValues.soilPh }} pH</strong>
+            </div>
+            <input type="range" min="4.0" max="8.5" step="0.1" class="slider-range" [(ngModel)]="manualValues.soilPh" (change)="applyManualOverrides()">
+          </div>
+
+          <div class="slider-item">
+            <div class="sl-header">
+              <span>อุณหภูมิอากาศ (Temperature)</span>
+              <strong>{{ manualValues.temperature }}°C</strong>
+            </div>
+            <input type="range" min="20" max="42" step="0.5" class="slider-range" [(ngModel)]="manualValues.temperature" (change)="applyManualOverrides()">
+          </div>
+
+          <div class="slider-item">
+            <div class="sl-header">
+              <span>ความชื้นสัมพัทธ์ (Relative Humidity)</span>
+              <strong>{{ manualValues.humidity }}%</strong>
+            </div>
+            <input type="range" min="30" max="100" step="1" class="slider-range" [(ngModel)]="manualValues.humidity" (change)="applyManualOverrides()">
+          </div>
+
+          <div class="slider-item full-w">
+            <div class="sl-header">
+              <span>ปริมาณน้ำฝน (Rainfall Gauge)</span>
+              <strong>{{ manualValues.rainfall }} mm</strong>
+            </div>
+            <input type="range" min="0" max="60" step="0.5" class="slider-range" [(ngModel)]="manualValues.rainfall" (change)="applyManualOverrides()">
+          </div>
+        </div>
+
+        <div class="sl-actions-row">
+          <button class="btn btn-outline" (click)="clearOverrides()">
+            <span class="material-symbols-rounded">undo</span> ปิด Manual Override (กลับสู่ Dynamic Simulation)
+          </button>
+          <button class="btn btn-primary" (click)="applyManualOverrides()">
+            <span class="material-symbols-rounded">check</span> นำค่าไปใช้ทันที
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TAB B: IOT DEVICE SETTINGS -->
+  @if (activeTab() === 'devices') {
+    <div class="tab-content-zone">
+      <div class="palm-card device-info-banner">
+        <div class="dib-left">
+          <span class="material-symbols-rounded">developer_board</span>
+          <div>
+            <h3>รายการอุปกรณ์โหนด IoT บอร์ด ESP32 ที่ลงทะเบียนในระบบ</h3>
+            <p>ระบบสถาปัตยกรรมพร้อมรับข้อมูลผ่าน HTTP REST API POST และ MQTT Broker</p>
+          </div>
+        </div>
+        <span class="badge badge-sim">Simulated Devices</span>
+      </div>
+
+      <div class="devices-cards-grid">
+        @for (dev of iotService.registeredDevices(); track dev.deviceId) {
+          <div class="palm-card device-entity-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <div class="icon-box"><span class="material-symbols-rounded">memory</span></div>
+                <div>
+                  <h3>{{ dev.deviceName }}</h3>
+                  <span class="dev-id-badge">{{ dev.deviceId }}</span>
+                </div>
+              </div>
+              <span class="badge badge-sim">Simulation Mock Node</span>
+            </div>
+
+            <div class="device-details-grid">
+              <div class="dd-cell">
+                <span class="dd-label">แปลงที่ติดตั้ง</span>
+                <strong>{{ dev.farmPlotName }}</strong>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">รุ่นไมโครคอนโทรลเลอร์</span>
+                <strong>{{ dev.hardwareModel }}</strong>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">เวอร์ชันเฟิร์มแวร์</span>
+                <strong>{{ dev.firmwareVersion }}</strong>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">ช่องทางการเชื่อมต่อ</span>
+                <strong>{{ dev.connectionChannel }}</strong>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">MAC Address</span>
+                <code>{{ dev.macAddress }}</code>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">IP Address</span>
+                <code>{{ dev.ipAddress }}</code>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">ระดับแบตเตอรี่โซลาร์</span>
+                <strong class="text-neon">{{ dev.batteryPercent }}%</strong>
+              </div>
+              <div class="dd-cell">
+                <span class="dd-label">สัญญาณ RSSI</span>
+                <strong>{{ dev.rssiSignal }} dBm</strong>
+              </div>
+            </div>
+
+            <div class="sensors-attached-box">
+              <span class="sab-title">เซนเซอร์ที่เชื่อมต่อกับบอร์ด:</span>
+              <div class="sab-tags">
+                @for (s of dev.sensorsAttached; track s) {
+                  <span class="sab-pill">{{ s }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="mqtt-topic-box">
+              <span class="material-symbols-rounded">alt_route</span>
+              <span>MQTT Topic: <code>{{ dev.mqttTopic }}</code></span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB C: REST API & ARCHITECTURE -->
+  @if (activeTab() === 'api') {
+    <div class="tab-content-zone">
+      <div class="palm-card api-docs-card">
+        <div class="card-header-flex">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">code</span></div>
+            <div>
+              <h3>โครงสร้าง REST API สำหรับเชื่อมต่อบอร์ด ESP32 ในอนาคต</h3>
+              <p class="subtitle">สถาปัตยกรรมถูกออกแบบให้รองรับการสลับระหว่าง Simulation และ Production โดยไม่ต้องแก้ Frontend</p>
+            </div>
+          </div>
+          <span class="badge badge-normal">REST API Spec</span>
+        </div>
+
+        <div class="palm-table-container">
+          <table class="palm-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Endpoint Path</th>
+                <th>คำอธิบาย</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ep of iotService.restApiEndpoints; track ep.path) {
+                <tr>
+                  <td>
+                    <span class="badge" [class.badge-normal]="ep.method === 'GET'" [class.badge-warning]="ep.method === 'POST'">
+                      {{ ep.method }}
+                    </span>
+                  </td>
+                  <td><code>{{ ep.path }}</code></td>
+                  <td>{{ ep.description }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sample-json-box">
+          <div class="sjb-header">
+            <span class="material-symbols-rounded">data_object</span>
+            <h4>ตัวอย่าง Telemetry JSON Payload จาก ESP32:</h4>
+          </div>
+          <pre class="json-code"><code>{{ iotService.sampleEsp32Payload | json }}</code></pre>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- LIVE MODE VERIFICATION NOTICE MODAL -->
+  @if (showLiveModeNoticeModal()) {
+    <div class="modal-backdrop" (click)="closeLiveNotice()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="card-title-group">
+            <div class="icon-box" style="background: rgba(245,158,11,0.2); color: var(--gold-400)">
+              <span class="material-symbols-rounded">sensors_off</span>
+            </div>
+            <div>
+              <h3>การเปลี่ยนสู่ LIVE IoT MODE</h3>
+              <p class="subtitle">การตรวจสอบความพร้อมของฮาร์ดแวร์จริง</p>
+            </div>
+          </div>
+          <button class="btn btn-ghost" (click)="closeLiveNotice()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="live-notice-alert">
+            <span class="material-symbols-rounded notice-icon">security</span>
+            <div>
+              <strong>ข้อกำหนดของระบบ: ห้ามแสดง LIVE IoT MODE หากยังไม่มีการเชื่อมต่อจริง</strong>
+              <p>
+                ระบบได้ส่ง Ping ตรวจสอบ Handshake ไปยังโหนด ESP32 ในเครือข่าย แต่ยังไม่ได้รับการตอบรับจากอุปกรณ์ฮาร์ดแวร์จริง
+                ระบบจึงคงสถานะไว้ที่ <strong>SIMULATION MODE</strong> เพื่อความถูกต้องของข้อมูล
+              </p>
+            </div>
+          </div>
+          <div class="hardware-checklist">
+            <h4>ขั้นตอนการเชื่อมต่ออุปกรณ์จริง:</h4>
+            <ol>
+              <li>เบิร์นโค้ดเฟิร์มแวร์ ESP32 (มีตัวอย่างโค้ดในโปรเจกต์ <code>esp32_firmware_sample.ino</code>)</li>
+              <li>เชื่อมต่อ ESP32 เข้ากับ Wi-Fi ของสวนปาล์ม</li>
+              <li>กำหนด Server URL ให้ยิงมาที่ <code>POST /api/sensors/data</code></li>
+              <li>เมื่อ Server ได้รับ Payload จริงจากอุปกรณ์ ระบบจะอนุญาตให้ปลดล็อก LIVE IoT MODE ได้โดยอัตโนมัติ</li>
+            </ol>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" (click)="closeLiveNotice()">เข้าใจแล้ว (ใช้งาน Simulation Mode ต่อ)</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

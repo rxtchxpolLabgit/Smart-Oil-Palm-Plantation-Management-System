@@ -1,0 +1,280 @@
+<div class="ai-prediction-container">
+  <!-- Required Simulation / Demo Disclaimer Notice -->
+  <div class="demo-prediction-banner">
+    <div class="banner-icon-box">
+      <span class="material-symbols-rounded">science</span>
+    </div>
+    <div class="banner-text">
+      <strong>ประกาศจำลองระบบวิเคราะห์ AI (SIMULATED PREDICTION DEMO)</strong>
+      <p>
+        ระบบนี้ทำงานในโหมด <strong>Demo Prediction</strong> โดยจำลองผลลัพธ์จากอัลกอริทึมคณิตศาสตร์เพื่อสาธิตส่วนต่อประสานผู้ใช้งาน 
+        <em>(ยังไม่ได้ผ่านการเทรนบนชุดข้อมูลจริงในสภาพแวดล้อม Production จนกว่าจะเชื่อมต่อ ESP32 และรวบรวมข้อมูลครบตามรอบฤดูกาล)</em>
+      </p>
+    </div>
+  </div>
+
+  <!-- Header Title -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-sim">Simulated ML Engine</span>
+        <span class="badge badge-warning">6-Hour Soil Moisture Forecast</span>
+      </div>
+      <h1 class="page-title">ระบบวิเคราะห์และพยากรณ์ความชื้นในดิน AI</h1>
+      <p class="page-subtitle">Predictive Soil Moisture Dynamics & Precision Irrigation Advisory</p>
+    </div>
+
+    <!-- Data Source Model Toggle -->
+    <div class="datasource-selector">
+      <button 
+        class="ds-btn" 
+        [class.active]="aiService.selectedDataSource() === 'model_a_iot'"
+        (click)="selectDataSource('model_a_iot')">
+        <span class="material-symbols-rounded">sensors</span>
+        <div>
+          <div class="ds-title">MODEL A: IoT Only</div>
+          <div class="ds-sub">เฉพาะเซนเซอร์ในดิน</div>
+        </div>
+      </button>
+
+      <button 
+        class="ds-btn" 
+        [class.active]="aiService.selectedDataSource() === 'model_b_weather'"
+        (click)="selectDataSource('model_b_weather')">
+        <span class="material-symbols-rounded">cloud_sync</span>
+        <div>
+          <div class="ds-title">MODEL B: IoT + Weather API</div>
+          <div class="ds-sub">ผสานข้อมูลพยากรณ์ฝน (แนะนำ)</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Model Algorithm Tabs -->
+  <div class="algo-tabs-bar">
+    @for (algo of algorithms; track algo.id) {
+      <button 
+        class="algo-tab" 
+        [class.active]="aiService.selectedAlgorithm() === algo.id"
+        (click)="selectAlgorithm(algo.id)">
+        <span class="material-symbols-rounded">psychology</span>
+        <div class="algo-tab-text">
+          <span class="tab-name">{{ algo.name }}</span>
+          <span class="tab-tag">{{ algo.tag }}</span>
+        </div>
+      </button>
+    }
+  </div>
+
+  <!-- Key Predictions Cards -->
+  <div class="ai-overview-cards">
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ความชื้นในดินปัจจุบัน (0h)</span>
+        <div class="stat-icon" style="background: rgba(0,255,135,0.15); color: var(--neon-green)">
+          <span class="material-symbols-rounded">water_drop</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--neon-green)">{{ currentState.currentMoisture }}</span>
+        <span class="stat-unit">% RH</span>
+      </div>
+      <div class="stat-footer">
+        <span>เซนเซอร์ตรวจวัดล่าสุด ณ เวลาปัจจุบัน</span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">คาดการณ์ในอีก 6 ชั่วโมง (+6h)</span>
+        <div class="stat-icon" style="background: rgba(168,85,247,0.15); color: #a855f7">
+          <span class="material-symbols-rounded">insights</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: #a855f7">{{ currentState.forecast6Hours[5].predictedMoisture }}</span>
+        <span class="stat-unit">% RH</span>
+      </div>
+      <div class="stat-footer">
+        <span class="badge" [class.badge-warning]="currentState.overallTrend === 'decreasing'" [class.badge-normal]="currentState.overallTrend !== 'decreasing'">
+          แนวโน้ม: {{ currentState.overallTrend === 'decreasing' ? 'ลดลง' : currentState.overallTrend === 'increasing' ? 'เพิ่มขึ้น' : 'ทรงตัว' }} ({{ currentState.trendRatePerHour }}%/ชม.)
+        </span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">เวลาที่ความชื้นจะแตะเกณฑ์วิกฤต (<40%)</span>
+        <div class="stat-icon" style="background: rgba(245,158,11,0.15); color: var(--gold-400)">
+          <span class="material-symbols-rounded">alarm</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--gold-400)">
+          {{ currentState.expectedDryOutHour > 0 ? '+' + currentState.expectedDryOutHour + ' ชม.' : 'ปลอดภัย' }}
+        </span>
+      </div>
+      <div class="stat-footer">
+        <span>{{ currentState.expectedDryOutHour > 0 ? 'ควรเตรียมเปิดระบบน้ำ' : 'ไม่พบความเสี่ยงดินแห้งแล้ง' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Chart: Actual vs Predicted -->
+  <div class="palm-card chart-main-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">ssid_chart</span></div>
+        <div>
+          <h3>กราฟพยากรณ์ความชื้นล่วงหน้า 6 ชั่วโมง (AI Regression Simulation)</h3>
+          <p class="subtitle">แสดงเส้นค่าพยากรณ์ พร้อมช่วงแถบความเชื่อมั่น 95% Confidence Interval</p>
+        </div>
+      </div>
+      <span class="badge badge-sim">{{ activeComparison.algorithmName }}</span>
+    </div>
+    <div class="chart-canvas-box">
+      <canvas #predChartRef></canvas>
+    </div>
+  </div>
+
+  <!-- 6-Hour Step-by-Step Table -->
+  <div class="palm-card steps-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">calendar_view_week</span></div>
+        <div>
+          <h3>รายละเอียดการพยากรณ์รายชั่วโมง (Hourly Forecast Steps)</h3>
+          <p class="subtitle">ปัจจัยอิทธิพลทางสภาพอากาศและการสูญเสียน้ำในดิน</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="palm-table-container">
+      <table class="palm-table">
+        <thead>
+          <tr>
+            <th>ระยะเวลา</th>
+            <th>เวลาประมาณการ</th>
+            <th>ค่าพยากรณ์ความชื้น (%)</th>
+            <th>ช่วงเชื่อมั่น (95% CI)</th>
+            <th>เกณฑ์การประเมิน</th>
+            <th>ปัจจัยสภาพอากาศจำลอง</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (step of currentState.forecast6Hours; track step.hourOffset) {
+            <tr>
+              <td><strong>+{{ step.hourOffset }} ชั่วโมง</strong></td>
+              <td>{{ step.timeLabel }} น.</td>
+              <td>
+                <span class="text-neon font-bold" style="font-size: 1.1rem">
+                  {{ step.predictedMoisture }}%
+                </span>
+              </td>
+              <td>{{ step.confidenceLower }}% - {{ step.confidenceUpper }}%</td>
+              <td>
+                <span class="badge" [class.badge-normal]="step.predictedMoisture >= 45" [class.badge-warning]="step.predictedMoisture < 45 && step.predictedMoisture >= 38" [class.badge-danger]="step.predictedMoisture < 38">
+                  {{ step.predictedMoisture >= 45 ? 'สมบูรณ์' : step.predictedMoisture >= 38 ? 'แห้งระดับ 1' : 'วิกฤตแล้ง' }}
+                </span>
+              </td>
+              <td class="text-secondary">{{ step.weatherFactor }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Model Comparison Evaluation (MAE, RMSE, R²) -->
+  <div class="palm-card eval-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">query_stats</span></div>
+        <div>
+          <h3>เกณฑ์การประเมินประสิทธิภาพโมเดล (Simulated Model Metrics)</h3>
+          <p class="subtitle">เปรียบเทียบระหว่าง MODEL A (IoT Only) และ MODEL B (IoT + Weather API)</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="comparison-grid">
+      <!-- Model A card -->
+      <div class="comp-card" [class.selected]="aiService.selectedDataSource() === 'model_a_iot'">
+        <div class="comp-badge">MODEL A: IoT Only</div>
+        <div class="metrics-row">
+          <div class="metric-item">
+            <span class="m-label">MAE (Mean Absolute Error)</span>
+            <span class="m-val">{{ activeComparison.modelA_IoTOnly.mae }}%</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">RMSE (Root Mean Square)</span>
+            <span class="m-val">{{ activeComparison.modelA_IoTOnly.rmse }}%</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">R² Score (ความแม่นยำ)</span>
+            <span class="m-val highlight">{{ activeComparison.modelA_IoTOnly.r2 }}</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">Latency คำนวณ</span>
+            <span class="m-val">{{ activeComparison.modelA_IoTOnly.latencyMs }} ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model B card -->
+      <div class="comp-card best" [class.selected]="aiService.selectedDataSource() === 'model_b_weather'">
+        <div class="comp-badge best">MODEL B: IoT + Weather API (ความแม่นยำสูงสุด)</div>
+        <div class="metrics-row">
+          <div class="metric-item">
+            <span class="m-label">MAE (Mean Absolute Error)</span>
+            <span class="m-val">{{ activeComparison.modelB_IoTPlusWeather.mae }}%</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">RMSE (Root Mean Square)</span>
+            <span class="m-val">{{ activeComparison.modelB_IoTPlusWeather.rmse }}%</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">R² Score (ความแม่นยำ)</span>
+            <span class="m-val highlight-neon">{{ activeComparison.modelB_IoTPlusWeather.r2 }}</span>
+          </div>
+          <div class="metric-item">
+            <span class="m-label">Latency คำนวณ</span>
+            <span class="m-val">{{ activeComparison.modelB_IoTPlusWeather.latencyMs }} ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watering Recommendation Card -->
+  <div class="palm-card watering-advisory-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box" style="background: rgba(0,255,135,0.15); color: var(--neon-green)">
+          <span class="material-symbols-rounded">water_drop</span>
+        </div>
+        <div>
+          <h3>คำแนะนำการให้น้ำอัจฉริยะ (AI Irrigation Advisory)</h3>
+          <p class="subtitle">ระบบวิเคราะห์จังหวะเวลาที่คุ้มค่าและประหยัดพลังงานที่สุด</p>
+        </div>
+      </div>
+    </div>
+    <div class="advice-content">
+      <p class="advice-text">{{ currentState.wateringAdvice }}</p>
+      <div class="advice-guide">
+        <div class="guide-box">
+          <span class="material-symbols-rounded">wb_twilight</span>
+          <div>
+            <strong>ช่วงเวลาแนะนำ:</strong> 06:00 - 08:30 น. หรือ 16:30 - 18:00 น.
+          </div>
+        </div>
+        <div class="guide-box">
+          <span class="material-symbols-rounded">eco</span>
+          <div>
+            <strong>ผลประโยชน์:</strong> ลดการระเหยของน้ำ 40% และรักษาความชุ่มชื้นระดับรากดูดซึมเต็มที่
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,279 @@
+<div class="finance-container">
+  <!-- Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-normal">FINANCE MANAGEMENT</span>
+        <span class="badge badge-sim">Cash Flow & P&L Analytics</span>
+      </div>
+      <h1 class="page-title">ระบบจัดการรายรับ - รายจ่ายสวนปาล์ม</h1>
+      <p class="page-subtitle">ติดตามรายได้จากการขายปาล์ม บันทึกต้นทุนปุ๋ย น้ำมัน แรงงาน และคำนวณกำไรสุทธิ</p>
+    </div>
+
+    <div class="header-btns">
+      <button class="btn btn-outline" (click)="openAddModal('expense')">
+        <span class="material-symbols-rounded">remove_circle</span> เพิ่มรายจ่าย
+      </button>
+      <button class="btn btn-primary" (click)="openAddModal('income')">
+        <span class="material-symbols-rounded">add_circle</span> เพิ่มรายรับ
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="finance-stats-grid">
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">รายรับทั้งหมด (Total Income)</span>
+        <div class="stat-icon" style="background: rgba(0,255,135,0.15); color: var(--neon-green)">
+          <span class="material-symbols-rounded">trending_up</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value text-neon">฿{{ finService.summary().totalIncome | number }}</span>
+      </div>
+      <div class="stat-footer">
+        <span>รายได้จากการขายผลผลิตปาล์มคุณภาพ</span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">รายจ่ายทั้งหมด (Total Expense)</span>
+        <div class="stat-icon" style="background: rgba(239,68,68,0.15); color: #f87171">
+          <span class="material-symbols-rounded">trending_down</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: #f87171">฿{{ finService.summary().totalExpense | number }}</span>
+      </div>
+      <div class="stat-footer">
+        <span>ค่าปุ๋ย ค่าแรง และค่าน้ำมันระบบ</span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card palm-card-glow">
+      <div class="stat-top">
+        <span class="stat-label">กำไรสุทธิการดำเนินงาน (Net Profit)</span>
+        <div class="stat-icon" style="background: rgba(245,158,11,0.15); color: var(--gold-400)">
+          <span class="material-symbols-rounded">account_balance_wallet</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--gold-400)">฿{{ finService.summary().netProfit | number }}</span>
+      </div>
+      <div class="stat-footer">
+        <span class="badge badge-normal">Profit Margin {{ finService.summary().profitMarginPercent }}%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row: Monthly Finance Chart & Category Breakdown -->
+  <div class="chart-breakdown-grid">
+    <!-- Chart -->
+    <div class="palm-card chart-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">bar_chart</span></div>
+          <div>
+            <h3>สถิติการเงินรายเดือน (Monthly Financial Overview)</h3>
+            <p class="subtitle">เปรียบเทียบรายรับ รายจ่าย และกำไรสุทธิรอบ 6 เดือน</p>
+          </div>
+        </div>
+      </div>
+      <div class="chart-canvas-box">
+        <canvas #financeBarChartRef></canvas>
+      </div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="palm-card breakdown-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">pie_chart</span></div>
+          <div>
+            <h3>สัดส่วนรายจ่ายตามหมวดหมู่</h3>
+            <p class="subtitle">ต้นทุนหลักในการบริหารจัดการแปลง</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-list">
+        @for (item of finService.summary().expenseByCategory; track item.category) {
+          <div class="breakdown-item">
+            <div class="item-top">
+              <span class="item-name">{{ item.label }}</span>
+              <span class="item-amount">฿{{ item.amount | number }} ({{ item.percent }}%)</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-fill" [style.width.%]="item.percent"></div>
+            </div>
+          </div>
+        } @empty {
+          <p class="empty-state">ยังไม่มีรายการค่าใช้จ่าย</p>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Transactions Table Section -->
+  <div class="palm-card transactions-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">receipt_long</span></div>
+        <div>
+          <h3>รายการบันทึกการเงินทั้งหมด (Transactions Log)</h3>
+          <p class="subtitle">ประวัติรายรับและรายจ่ายในสวนปาล์มน้ำมัน</p>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-pills">
+        <button class="pill-btn" [class.active]="filterType() === 'all'" (click)="filterType.set('all')">ทั้งหมด</button>
+        <button class="pill-btn" [class.active]="filterType() === 'income'" (click)="filterType.set('income')">เฉพาะรายรับ</button>
+        <button class="pill-btn" [class.active]="filterType() === 'expense'" (click)="filterType.set('expense')">เฉพาะรายจ่าย</button>
+      </div>
+    </div>
+
+    <div class="palm-table-container">
+      <table class="palm-table">
+        <thead>
+          <tr>
+            <th>วันที่</th>
+            <th>ประเภท</th>
+            <th>หมวดหมู่</th>
+            <th>รายละเอียด</th>
+            <th>แปลงที่เกี่ยวข้อง</th>
+            <th>ยอดเงิน (บาท)</th>
+            <th>การชำระ</th>
+            <th>เลขอ้างอิง</th>
+            <th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tx of filteredTransactions; track tx.id) {
+            <tr>
+              <td><strong>{{ tx.date }}</strong></td>
+              <td>
+                <span class="badge" [class.badge-normal]="tx.type === 'income'" [class.badge-danger]="tx.type === 'expense'">
+                  {{ tx.type === 'income' ? 'รายรับ (+)' : 'รายจ่าย (-)' }}
+                </span>
+              </td>
+              <td><strong>{{ tx.categoryNameTh }}</strong></td>
+              <td>{{ tx.description }}</td>
+              <td>{{ tx.plotName || '-' }}</td>
+              <td>
+                <strong [class.text-neon]="tx.type === 'income'" [style.color]="tx.type === 'expense' ? '#f87171' : ''">
+                  {{ tx.type === 'income' ? '+' : '-' }}฿{{ tx.amount | number:'1.2-2' }}
+                </strong>
+              </td>
+              <td>{{ tx.paymentMethod }}</td>
+              <td class="text-secondary">{{ tx.referenceNumber || '-' }}</td>
+              <td>
+                <div class="action-btn-group">
+                  <button class="btn-icon" (click)="openEditModal(tx)" title="แก้ไข">
+                    <span class="material-symbols-rounded">edit</span>
+                  </button>
+                  <button class="btn-icon danger" (click)="deleteTransaction(tx.id)" title="ลบ">
+                    <span class="material-symbols-rounded">delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="empty-state">ไม่พบรายการบันทึกการเงิน</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT TRANSACTION MODAL -->
+  @if (showModal()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingTx ? 'แก้ไขรายการธุรกรรม' : (txForm.type === 'income' ? 'เพิ่มรายการรายรับ' : 'เพิ่มรายการรายจ่าย') }}</h3>
+          <button class="btn btn-ghost" (click)="closeModal()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>ประเภทธุรกรรม *</label>
+              <select class="form-control" [(ngModel)]="txForm.type" (change)="onTypeChanged()">
+                <option value="income">รายรับ (Income)</option>
+                <option value="expense">รายจ่าย (Expense)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>วันที่ *</label>
+              <input type="date" class="form-control" [(ngModel)]="txForm.date">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>หมวดหมู่ *</label>
+              @if (txForm.type === 'income') {
+                <select class="form-control" [(ngModel)]="txForm.category">
+                  <option value="palm_sale">รายได้จากการขายปาล์ม</option>
+                  <option value="other_income">รายได้อื่น ๆ (เช่น กิ่งพันธุ์/ทางใบ)</option>
+                </select>
+              } @else {
+                <select class="form-control" [(ngModel)]="txForm.category">
+                  <option value="fertilizer">ค่าปุ๋ย</option>
+                  <option value="fuel">ค่าน้ำมัน</option>
+                  <option value="labor">ค่าแรงงาน (แทงปาล์ม/ขนส่ง)</option>
+                  <option value="equipment">ค่าอุปกรณ์และอะไหล่</option>
+                  <option value="other_expense">ค่าใช้จ่ายอื่น ๆ</option>
+                </select>
+              }
+            </div>
+            <div class="form-group">
+              <label>จำนวนเงิน (บาท) *</label>
+              <input type="number" class="form-control" [(ngModel)]="txForm.amount">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>แปลงที่เกี่ยวข้อง</label>
+              <select class="form-control" [(ngModel)]="txForm.plotId">
+                <option value="">(ทั้งสวน / ทั่วไป)</option>
+                @for (p of farmService.plots(); track p.id) {
+                  <option [value]="p.id">{{ p.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>วิธีการชำระเงิน</label>
+              <select class="form-control" [(ngModel)]="txForm.paymentMethod">
+                <option value="โอนเงิน">โอนเงินผ่านธนาคาร</option>
+                <option value="เงินสด">เงินสด</option>
+                <option value="เช็ค">เช็คธนาคาร</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>รายละเอียด / บันทึก *</label>
+            <input type="text" class="form-control" [(ngModel)]="txForm.description" placeholder="เช่น ขายผลผลิตปาล์ม 4,250 กก., ซื้อแม่ปุ๋ย 0-0-60...">
+          </div>
+
+          <div class="form-group">
+            <label>เลขที่ใบเสร็จ / ใบแจ้งหนี้ (Reference)</label>
+            <input type="text" class="form-control" [(ngModel)]="txForm.referenceNumber" placeholder="เช่น INV-202611-001">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeModal()">ยกเลิก</button>
+          <button class="btn btn-primary" (click)="saveTransaction()">บันทึกรายการ</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

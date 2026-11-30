@@ -1,0 +1,299 @@
+<div class="farm-mgmt-container">
+  <!-- Top Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-normal">FARM MANAGEMENT</span>
+        <span class="badge badge-sim">{{ farmService.plots().length }} แปลงปลูก</span>
+      </div>
+      <h1 class="page-title">ระบบจัดการข้อมูลแปลงสวนปาล์ม</h1>
+      <p class="page-subtitle">จัดการข้อมูลแปลงปลูก พื้นที่ จำนวนต้น อายุปาล์ม และสภาพดิน</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <span class="material-symbols-rounded">add_circle</span> เพิ่มแปลงสวนใหม่
+    </button>
+  </div>
+
+  <!-- Summary Statistics Grid -->
+  <div class="summary-metrics-grid">
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">พื้นที่สวนทั้งหมด</span>
+        <div class="stat-icon"><span class="material-symbols-rounded">map</span></div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value text-neon">{{ farmService.totalAreaRai() }}</span>
+        <span class="stat-unit">ไร่</span>
+      </div>
+      <div class="stat-footer">
+        <span>ครอบคลุม 3 โซนหลักในภาคใต้</span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">จำนวนต้นปาล์มรวม</span>
+        <div class="stat-icon"><span class="material-symbols-rounded">forest</span></div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value">{{ farmService.totalTrees() | number }}</span>
+        <span class="stat-unit">ต้น</span>
+      </div>
+      <div class="stat-footer">
+        <span>เฉลี่ย 22 ต้น / ไร่ (ระยะ 9x9 ม.)</span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">อายุเฉลี่ยของต้นปาล์ม</span>
+        <div class="stat-icon"><span class="material-symbols-rounded">history_edu</span></div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--gold-400)">{{ farmService.averagePalmAge() }}</span>
+        <span class="stat-unit">ปี</span>
+      </div>
+      <div class="stat-footer">
+        <span>ช่วงอายุให้ผลผลิตเชิงพาณิชย์สูง</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plots Grid List -->
+  <div class="plots-grid">
+    @for (plot of farmService.plots(); track plot.id) {
+      <div class="palm-card plot-card clickable" (click)="openDetail(plot)">
+        <div class="plot-card-header">
+          <div class="plot-title-group">
+            <span class="plot-code">{{ plot.code }}</span>
+            <h3>{{ plot.name }}</h3>
+            <span class="plot-loc">
+              <span class="material-symbols-rounded">location_on</span> {{ plot.location }}
+            </span>
+          </div>
+          <span class="badge" [class.badge-normal]="plot.status === 'optimal'" [class.badge-warning]="plot.status === 'attention'" [class.badge-danger]="plot.status === 'dry'">
+            {{ plot.status === 'optimal' ? 'สมบูรณ์ดี' : plot.status === 'attention' ? 'เฝ้าระวัง' : 'ขาดน้ำ' }}
+          </span>
+        </div>
+
+        <!-- Plot Metrics Spec Grid -->
+        <div class="plot-spec-grid">
+          <div class="spec-box">
+            <span class="s-label">ขนาดพื้นที่</span>
+            <span class="s-val text-neon">{{ plot.areaRai }} ไร่</span>
+          </div>
+          <div class="spec-box">
+            <span class="s-label">จำนวนต้นปาล์ม</span>
+            <span class="s-val">{{ plot.treesCount | number }} ต้น</span>
+          </div>
+          <div class="spec-box">
+            <span class="s-label">อายุปาล์ม</span>
+            <span class="s-val">{{ plot.palmAgeYears }} ปี</span>
+          </div>
+          <div class="spec-box">
+            <span class="s-label">ความชื้นดิน</span>
+            <span class="s-val" style="color: #38bdf8">{{ plot.currentSoilMoisture }}%</span>
+          </div>
+        </div>
+
+        <div class="plot-variety-row">
+          <span class="material-symbols-rounded">spa</span>
+          <span>สายพันธุ์: <strong>{{ plot.palmVariety }}</strong></span>
+        </div>
+
+        <div class="plot-soil-row">
+          <span class="material-symbols-rounded">landscape</span>
+          <span>สภาพดิน: <strong>{{ plot.soilType }}</strong> (pH {{ plot.currentPh }})</span>
+        </div>
+
+        @if (plot.notes) {
+          <p class="plot-notes">{{ plot.notes }}</p>
+        }
+
+        <div class="plot-card-footer">
+          <button class="btn btn-sm btn-ghost" (click)="$event.stopPropagation(); openDetail(plot)">
+            <span class="material-symbols-rounded">visibility</span> ดูรายละเอียด
+          </button>
+          <div class="btn-group-right">
+            <button class="btn-icon-sm" (click)="$event.stopPropagation(); openEditModal(plot)" title="แก้ไข">
+              <span class="material-symbols-rounded">edit</span>
+            </button>
+            <button class="btn-icon-sm danger" (click)="$event.stopPropagation(); deletePlot(plot.id)" title="ลบ">
+              <span class="material-symbols-rounded">delete</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- ADD / EDIT PLOT MODAL -->
+  @if (showModal()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingPlot ? 'แก้ไขข้อมูลแปลงสวน' : 'เพิ่มแปลงสวนปาล์มใหม่' }}</h3>
+          <button class="btn btn-ghost" (click)="closeModal()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>รหัสแปลง (Plot Code)</label>
+              <input type="text" class="form-control" [(ngModel)]="plotForm.code" placeholder="เช่น P-SURAT-04">
+            </div>
+            <div class="form-group">
+              <label>ชื่อแปลงสวน *</label>
+              <input type="text" class="form-control" [(ngModel)]="plotForm.name" placeholder="เช่น แปลงทุ่งใหญ่ (โซน D)">
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>พื้นที่ (ไร่) *</label>
+              <input type="number" class="form-control" [(ngModel)]="plotForm.areaRai">
+            </div>
+            <div class="form-group">
+              <label>จำนวนต้นปาล์ม *</label>
+              <input type="number" class="form-control" [(ngModel)]="plotForm.treesCount">
+            </div>
+            <div class="form-group">
+              <label>อายุปาล์ม (ปี) *</label>
+              <input type="number" class="form-control" [(ngModel)]="plotForm.palmAgeYears">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>สายพันธุ์ปาล์ม</label>
+              <input type="text" class="form-control" [(ngModel)]="plotForm.palmVariety" placeholder="เช่น สุราษฎร์ธานี 7, Tenera, DxD">
+            </div>
+            <div class="form-group">
+              <label>ประเภทดิน</label>
+              <input type="text" class="form-control" [(ngModel)]="plotForm.soilType" placeholder="เช่น ดินร่วนปนทราย, ดินเหนียวปนทราย">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>สถานที่ตั้งแปลง (ตำบล/อำเภอ/จังหวัด)</label>
+            <input type="text" class="form-control" [(ngModel)]="plotForm.location" placeholder="เช่น ต.พลายวาส อ.กาญจนดิษฐ์ จ.สุราษฎร์ธานี">
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>สถานะแปลง</label>
+              <select class="form-control" [(ngModel)]="plotForm.status">
+                <option value="optimal">สมบูรณ์ดี (Optimal)</option>
+                <option value="attention">เฝ้าระวัง (Attention)</option>
+                <option value="dry">ขาดน้ำ (Dry)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>ความชื้นในดินปัจจุบัน (%)</label>
+              <input type="number" class="form-control" [(ngModel)]="plotForm.currentSoilMoisture">
+            </div>
+            <div class="form-group">
+              <label>ค่า pH ดิน</label>
+              <input type="number" step="0.1" class="form-control" [(ngModel)]="plotForm.currentPh">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>บันทึกข้อมูลทั่วไป / หมายเหตุ</label>
+            <textarea class="form-control" [(ngModel)]="plotForm.notes" placeholder="เช่น ติดตั้งระบบสปริงเกอร์ครบทุกต้น, ดินอุ้มน้ำปานกลาง..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeModal()">ยกเลิก</button>
+          <button class="btn btn-primary" (click)="savePlot()">บันทึกข้อมูลแปลง</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- FARM DETAIL MODAL -->
+  @if (showDetailModal() && selectedPlot(); as plot) {
+    <div class="modal-backdrop" (click)="closeDetail()">
+      <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">agriculture</span></div>
+            <div>
+              <h3>{{ plot.name }} ({{ plot.code }})</h3>
+              <p class="subtitle">{{ plot.location }}</p>
+            </div>
+          </div>
+          <button class="btn btn-ghost" (click)="closeDetail()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="detail-hero-box">
+            <div class="dh-item">
+              <span class="dh-label">พื้นที่แปลง</span>
+              <strong class="text-neon">{{ plot.areaRai }} ไร่</strong>
+            </div>
+            <div class="dh-item">
+              <span class="dh-label">จำนวนต้นปาล์ม</span>
+              <strong>{{ plot.treesCount | number }} ต้น</strong>
+            </div>
+            <div class="dh-item">
+              <span class="dh-label">อายุปาล์ม</span>
+              <strong>{{ plot.palmAgeYears }} ปี</strong>
+            </div>
+            <div class="dh-item">
+              <span class="dh-label">ความหนาแน่น</span>
+              <strong>{{ (plot.treesCount / plot.areaRai) | number:'1.1-1' }} ต้น/ไร่</strong>
+            </div>
+          </div>
+
+          <div class="detail-specs-grid">
+            <div class="ds-item">
+              <span class="material-symbols-rounded">spa</span>
+              <div>
+                <span class="ds-label">สายพันธุ์ปาล์มน้ำมัน</span>
+                <strong class="ds-val">{{ plot.palmVariety }}</strong>
+              </div>
+            </div>
+            <div class="ds-item">
+              <span class="material-symbols-rounded">terrain</span>
+              <div>
+                <span class="ds-label">คุณสมบัติดิน & ค่า pH</span>
+                <strong class="ds-val">{{ plot.soilType }} (pH {{ plot.currentPh }})</strong>
+              </div>
+            </div>
+            <div class="ds-item">
+              <span class="material-symbols-rounded">water_drop</span>
+              <div>
+                <span class="ds-label">ระดับความชื้นในดินปัจจุบัน</span>
+                <strong class="ds-val text-neon">{{ plot.currentSoilMoisture }}%</strong>
+              </div>
+            </div>
+            <div class="ds-item">
+              <span class="material-symbols-rounded">pin_drop</span>
+              <div>
+                <span class="ds-label">พิกัดแปลง (GPS Coordinates)</span>
+                <strong class="ds-val">{{ plot.coordinates?.lat || 9.1382 }}°N, {{ plot.coordinates?.lng || 99.4712 }}°E</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-notes-card">
+            <h4>บันทึกและคำแนะนำเฉพาะแปลง:</h4>
+            <p>{{ plot.notes || 'ไม่มีบันทึกเพิ่มเติมสำหรับแปลงนี้' }}</p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" (click)="openEditModal(plot); closeDetail()">
+            <span class="material-symbols-rounded">edit</span> แก้ไขแปลงนี้
+          </button>
+          <button class="btn btn-primary" (click)="closeDetail()">ปิด</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

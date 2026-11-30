@@ -1,0 +1,70 @@
+<aside class="sidebar-wrapper">
+  <!-- Brand Logo Section -->
+  <div class="sidebar-brand">
+    <div class="logo-icon-wrap">
+      <span class="material-symbols-rounded logo-icon">forest</span>
+      <div class="glow-orb"></div>
+    </div>
+    <div class="brand-text">
+      <div class="brand-name">
+        <span class="text-neon">SMART</span> PALM
+      </div>
+      <div class="brand-sub">Oil Palm IoT & AI System</div>
+    </div>
+  </div>
+
+  <!-- System Mode Status Indicator -->
+  <div class="system-status-pill">
+    <div class="status-indicator">
+      <span class="pulse-dot"></span>
+      <span class="status-title">SIMULATION MODE</span>
+    </div>
+    <div class="status-desc">
+      <span>Software Sensor Simulation</span>
+      <span class="version-tag">v2.5 Pro</span>
+    </div>
+  </div>
+
+  <!-- Navigation Menu List -->
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">MAIN NAVIGATION</div>
+    <ul class="nav-list">
+      @for (item of navItems; track item.path) {
+        <li class="nav-item">
+          <a [routerLink]="item.path" routerLinkActive="active" class="nav-link">
+            <div class="link-icon-box">
+              <span class="material-symbols-rounded">{{ item.icon }}</span>
+            </div>
+            <div class="link-text-group">
+              <span class="link-label-th">{{ item.label }}</span>
+              <span class="link-label-en">{{ item.labelEn }}</span>
+            </div>
+            @if (item.path === '/activities' && actService.pendingCount() > 0) {
+              <span class="badge badge-warning act-badge">{{ actService.pendingCount() }}</span>
+            }
+            @if (item.path === '/iot-monitoring') {
+              <span class="badge badge-sim sim-tiny">5 เซนเซอร์</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <!-- Hardware Readiness Info Footer -->
+  <div class="sidebar-footer">
+    <div class="hw-readiness-card">
+      <div class="hw-top">
+        <span class="material-symbols-rounded hw-icon">memory</span>
+        <div class="hw-title">ESP32 Ready</div>
+        <span class="badge badge-normal badge-xs">Schema Ready</span>
+      </div>
+      <div class="hw-desc">
+        REST API & MQTT Architecture พร้อมเชื่อมต่อฮาร์ดแวร์จริง
+      </div>
+    </div>
+    <div class="app-version-credit">
+      <span>SMART PALM &bull; Surat Thani IoT Hub</span>
+    </div>
+  </div>
+</aside>

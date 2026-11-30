@@ -1,0 +1,366 @@
+<div class="dashboard-page-container">
+  <!-- Top Banner / Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="page-badge-row">
+        <span class="badge badge-sim">
+          <span class="pulse-dot"></span> SIMULATION MODE
+        </span>
+        <span class="badge badge-normal">IoT TELEMETRY ACTIVE</span>
+      </div>
+      <h1 class="page-title">ศูนย์บัญชาการสวนปาล์มน้ำมันอัจฉริยะ</h1>
+      <p class="page-subtitle">Smart Palm Oil Plantation Real-Time IoT & AI Analytics Dashboard</p>
+    </div>
+
+    <div class="header-actions">
+      <a routerLink="/settings" class="btn btn-outline">
+        <span class="material-symbols-rounded">tune</span> ตั้งค่าจำลอง IoT
+      </a>
+      <a routerLink="/ai-prediction" class="btn btn-primary">
+        <span class="material-symbols-rounded">psychology</span> วิเคราะห์พยากรณ์ AI
+      </a>
+    </div>
+  </div>
+
+  <!-- Row 1: Primary Metrics Cards -->
+  <div class="metrics-grid">
+    <!-- Plot & Area -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">พื้นที่สวนทั้งหมด</span>
+        <div class="stat-icon"><span class="material-symbols-rounded">map</span></div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value">{{ farmService.totalAreaRai() }}</span>
+        <span class="stat-unit">ไร่ (3 แปลง)</span>
+      </div>
+      <div class="stat-footer">
+        <span class="material-symbols-rounded">forest</span>
+        <span>จำนวนต้นปาล์ม: <strong>{{ farmService.totalTrees() | number }} ต้น</strong></span>
+      </div>
+    </div>
+
+    <!-- Soil Moisture -->
+    <div class="palm-card stat-metric-card palm-card-glow">
+      <div class="stat-top">
+        <span class="stat-label">ความชื้นในดินปัจจุบัน</span>
+        <div class="stat-icon" style="background: rgba(0,255,135,0.15); color: var(--neon-green)">
+          <span class="material-symbols-rounded">water_drop</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value text-neon">{{ soilMoisture() | number:'1.1-1' }}</span>
+        <span class="stat-unit">%</span>
+      </div>
+      <div class="stat-footer">
+        <span class="badge" [class.badge-normal]="soilMoisture() >= 45" [class.badge-warning]="soilMoisture() < 45">
+          {{ soilMoisture() >= 45 ? 'เกณฑ์ปกติ (45-70%)' : 'ความชื้นต่ำ ควรให้น้ำ' }}
+        </span>
+        <span class="sim-tag">จำลองสด</span>
+      </div>
+    </div>
+
+    <!-- Soil pH -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ค่าความเป็นกรด-ด่าง (pH)</span>
+        <div class="stat-icon" style="background: rgba(245,158,11,0.15); color: var(--gold-400)">
+          <span class="material-symbols-rounded">science</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--gold-400)">{{ soilPh() | number:'1.2-2' }}</span>
+        <span class="stat-unit">pH</span>
+      </div>
+      <div class="stat-footer">
+        <span class="badge badge-normal">ค่ามาตรฐาน 5.5 - 6.5</span>
+      </div>
+    </div>
+
+    <!-- Climate (Temp & Humidity) -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">อุณหภูมิ & ความชื้นอากาศ</span>
+        <div class="stat-icon" style="background: rgba(56,189,248,0.15); color: #38bdf8">
+          <span class="material-symbols-rounded">thermostat</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value">{{ temp() | number:'1.1-1' }}°C</span>
+        <span class="stat-unit">/ {{ humidity() | number:'1.1-1' }}% RH</span>
+      </div>
+      <div class="stat-footer">
+        <span>ปริมาณฝนสะสม: <strong>{{ rainfall() | number:'1.1-1' }} mm</strong></span>
+      </div>
+    </div>
+
+    <!-- Harvest & Finance -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ผลผลิตสะสมเดือนนี้</span>
+        <div class="stat-icon"><span class="material-symbols-rounded">inventory</span></div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value">{{ prodService.totalWeightKg() | number }}</span>
+        <span class="stat-unit">กก.</span>
+      </div>
+      <div class="stat-footer">
+        <span>รายได้รวม: <strong>฿{{ prodService.totalRevenue() | number }}</strong></span>
+      </div>
+    </div>
+
+    <!-- Financial Net Profit -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">กำไรสุทธิการดำเนินงาน</span>
+        <div class="stat-icon" style="background: rgba(16,185,129,0.15); color: var(--emerald-400)">
+          <span class="material-symbols-rounded">payments</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--neon-green)">
+          ฿{{ finService.summary().netProfit | number }}
+        </span>
+      </div>
+      <div class="stat-footer">
+        <span>กำไรเฉลี่ย: <strong>{{ finService.summary().profitMarginPercent }}% Margin</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Insight Alert Box & Weather Summary -->
+  <div class="ai-weather-grid">
+    <!-- AI Insight Banner -->
+    <div class="palm-card ai-insight-card">
+      <div class="ai-header">
+        <div class="ai-badge">
+          <span class="material-symbols-rounded">auto_awesome</span>
+          <span>AI AGRONOMIST INSIGHT</span>
+        </div>
+        <span class="badge badge-sim">Demo Prediction Model</span>
+      </div>
+      <div class="ai-content">
+        <h3 class="ai-title">การวิเคราะห์พลวัตความชื้นและคำแนะนำการดูแลแปลง</h3>
+        <p class="ai-text">
+          {{ aiService.getPredictionState().wateringAdvice }}
+        </p>
+        <div class="ai-meta-pills">
+          <span class="pill">
+            <span class="material-symbols-rounded">trending_down</span>
+            แนวโน้ม: <strong>{{ aiService.getPredictionState().trendRatePerHour }}% ต่อชั่วโมง</strong>
+          </span>
+          <span class="pill">
+            <span class="material-symbols-rounded">timer</span>
+            อัลกอริทึม: <strong>Gradient Boosting Regression (R² = 0.971)</strong>
+          </span>
+          <span class="pill">
+            <span class="material-symbols-rounded">water_ph</span>
+            ความพร้อมใส่ปุ๋ย: <strong>{{ soilPh() >= 5.5 && soilPh() <= 6.5 ? 'pH พร้อมดูดซึม' : 'เฝ้าระวัง pH' }}</strong>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weather Quick Summary -->
+    <div class="palm-card weather-summary-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">cloud_sync</span></div>
+          <div>
+            <h3>สภาพอากาศ อ.กาญจนดิษฐ์</h3>
+            <p class="subtitle">สุราษฎร์ธานี &bull; จำลองสถานีตรวจอากาศ</p>
+          </div>
+        </div>
+        <span class="badge badge-info">Demo Weather</span>
+      </div>
+      <div class="weather-brief">
+        <div class="w-main">
+          <span class="material-symbols-rounded w-big-icon">{{ weatherService.weather().conditionIcon }}</span>
+          <div class="w-deg">
+            <span class="deg-val">{{ weatherService.weather().temperature }}°C</span>
+            <span class="deg-desc">{{ weatherService.weather().conditionTh }}</span>
+          </div>
+        </div>
+        <div class="w-details">
+          <div class="w-item">
+            <span>โอกาสฝนตก (PoP)</span>
+            <strong>{{ weatherService.weather().popRain }}%</strong>
+          </div>
+          <div class="w-item">
+            <span>ความเร็วลม</span>
+            <strong>{{ weatherService.weather().windSpeedKmh }} กม./ชม.</strong>
+          </div>
+          <div class="w-item">
+            <span>ดัชนีรังสียูวี (UV)</span>
+            <strong>{{ weatherService.weather().uvIndex }} / 10</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Charts Section (4 Charts) -->
+  <div class="charts-section-title">
+    <div class="title-left">
+      <span class="material-symbols-rounded">monitoring</span>
+      <h2>กราฟวิเคราะห์ข้อมูลเซนเซอร์แบบอินเทอร์แอคทีฟ (Real-Time Simulation)</h2>
+    </div>
+    <span class="sim-live-indicator">
+      <span class="pulse-dot"></span> กำลังรับข้อมูลทุก {{ sensorSim.config().intervalSeconds }} วินาที
+    </span>
+  </div>
+
+  <div class="charts-2x2-grid">
+    <!-- Chart 1: 24h Soil Moisture -->
+    <div class="palm-card chart-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">waves</span></div>
+          <div>
+            <h3>1. ความชื้นในดินย้อนหลัง 24 ชั่วโมง</h3>
+            <p class="subtitle">แสดงระดับความชื้นสะสมบริเวณรากปาล์ม (ระดับ 30 ซม.)</p>
+          </div>
+        </div>
+        <span class="badge badge-sim">Soil Moisture %</span>
+      </div>
+      <div class="chart-canvas-container">
+        <canvas #moistureChartRef></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 2: Temp & Humidity -->
+    <div class="palm-card chart-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">device_thermostat</span></div>
+          <div>
+            <h3>2. อุณหภูมิและความชื้นสัมพัทธ์ในอากาศ</h3>
+            <p class="subtitle">ความสัมพันธ์ระหว่างความร้อนในรอบวันและการคายน้ำ</p>
+          </div>
+        </div>
+        <span class="badge badge-info">Temp & RH</span>
+      </div>
+      <div class="chart-canvas-container">
+        <canvas #tempHumChartRef></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 3: Rainfall -->
+    <div class="palm-card chart-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">rainy</span></div>
+          <div>
+            <h3>3. ปริมาณน้ำฝนสะสม (Rain Gauge)</h3>
+            <p class="subtitle">ตรวจวัดจากเกจถ้วยกระดก Tipping Bucket (mm)</p>
+          </div>
+        </div>
+        <span class="badge badge-normal">Rainfall mm</span>
+      </div>
+      <div class="chart-canvas-container">
+        <canvas #rainChartRef></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 4: AI Moisture Prediction Trend -->
+    <div class="palm-card chart-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">insights</span></div>
+          <div>
+            <h3>4. แนวโน้มและพยากรณ์ความชื้นล่วงหน้า 6 ชั่วโมง</h3>
+            <p class="subtitle">คำนวณจากแบบจำลอง AI Machine Learning Simulation</p>
+          </div>
+        </div>
+        <span class="badge badge-warning">AI 6h Forecast</span>
+      </div>
+      <div class="chart-canvas-container">
+        <canvas #trendChartRef></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Section: Quick Plantation Status & Active Tasks -->
+  <div class="bottom-tables-grid">
+    <!-- Plots Overview Mini Table -->
+    <div class="palm-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">view_quilt</span></div>
+          <div>
+            <h3>สถานะแปลงปลูกปาล์มน้ำมัน</h3>
+            <p class="subtitle">ข้อมูลสรุป 3 แปลงทดสอบในระบบ</p>
+          </div>
+        </div>
+        <a routerLink="/farm-management" class="btn btn-ghost btn-sm">ดูทั้งหมด &rarr;</a>
+      </div>
+      <div class="palm-table-container">
+        <table class="palm-table">
+          <thead>
+            <tr>
+              <th>ชื่อแปลง</th>
+              <th>พื้นที่</th>
+              <th>จำนวนต้น</th>
+              <th>ความชื้นดิน</th>
+              <th>ค่า pH</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of farmService.plots(); track p.id) {
+              <tr>
+                <td><strong>{{ p.name }}</strong></td>
+                <td>{{ p.areaRai }} ไร่</td>
+                <td>{{ p.treesCount }} ต้น</td>
+                <td>
+                  <span class="text-neon font-bold">{{ p.currentSoilMoisture }}%</span>
+                </td>
+                <td>{{ p.currentPh }}</td>
+                <td>
+                  <span class="badge" [class.badge-normal]="p.status === 'optimal'" [class.badge-warning]="p.status !== 'optimal'">
+                    {{ p.status === 'optimal' ? 'สมบูรณ์' : 'เฝ้าระวังน้ำ' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Upcoming Activities -->
+    <div class="palm-card">
+      <div class="card-header-flex">
+        <div class="card-title-group">
+          <div class="icon-box"><span class="material-symbols-rounded">checklist</span></div>
+          <div>
+            <h3>กิจกรรมงานสวนที่ใกล้ถึงกำหนด</h3>
+            <p class="subtitle">การให้น้ำ ใส่ปุ๋ย และเก็บเกี่ยวผลผลิต</p>
+          </div>
+        </div>
+        <a routerLink="/activities" class="btn btn-ghost btn-sm">จัดการกิจกรรม &rarr;</a>
+      </div>
+      <div class="activity-quick-list">
+        @for (act of actService.activities().slice(0, 3); track act.id) {
+          <div class="act-mini-item">
+            <div class="act-mini-icon">
+              <span class="material-symbols-rounded">
+                @if (act.category === 'watering') { water_drop }
+                @else if (act.category === 'fertilizing') { science }
+                @else if (act.category === 'harvest') { inventory }
+                @else { construction }
+              </span>
+            </div>
+            <div class="act-mini-info">
+              <div class="act-mini-title">{{ act.title }}</div>
+              <div class="act-mini-sub">{{ act.plotName }} &bull; วันที่ {{ act.scheduledDate }}</div>
+            </div>
+            <span class="badge" [class.badge-warning]="act.status === 'pending'" [class.badge-normal]="act.status === 'completed'">
+              {{ act.status === 'pending' ? 'รอดำเนินการ' : 'เสร็จสิ้น' }}
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

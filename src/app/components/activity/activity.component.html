@@ -1,0 +1,235 @@
+<div class="activity-container">
+  <!-- Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-normal">ACTIVITY & NOTIFICATION</span>
+        <span class="badge badge-warning">{{ actService.pendingCount() }} งานค้างดำเนินการ</span>
+      </div>
+      <h1 class="page-title">ระบบจัดการกิจกรรมและแจ้งเตือน</h1>
+      <p class="page-subtitle">วางแผนงานสวน ตรวจสอบเซนเซอร์ ดูแลระบบน้ำ-ปุ๋ย และบันทึกประวัติการดำเนินงาน</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <span class="material-symbols-rounded">add_task</span> เพิ่มกิจกรรมใหม่
+    </button>
+  </div>
+
+  <!-- Notification Center Quick Banner -->
+  <div class="palm-card notification-banner-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box" style="background: rgba(245,158,11,0.15); color: var(--gold-400)">
+          <span class="material-symbols-rounded">notifications_active</span>
+        </div>
+        <div>
+          <h3>ศูนย์แจ้งเตือนระบบเกษตรอัจฉริยะ (Smart Agriculture Alerts)</h3>
+          <p class="subtitle">ระบบเฝ้าระวังอัตโนมัติ: ความชื้นต่ำ, pH ผิดปกติ, เซนเซอร์หลุด, หรือแนวโน้มฝนตก</p>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" (click)="notifService.markAllAsRead()">
+        ทำเครื่องหมายอ่านหมดแล้ว
+      </button>
+    </div>
+
+    <div class="alerts-stream-grid">
+      @for (n of notifService.notifications().slice(0, 3); track n.id) {
+        <div class="alert-pill-item" [class]="n.severity">
+          <div class="a-icon">
+            <span class="material-symbols-rounded">
+              @if (n.type === 'moisture_low') { water_drop }
+              @else if (n.type === 'rain_incoming') { rainy }
+              @else if (n.type === 'task_due') { event }
+              @else { info }
+            </span>
+          </div>
+          <div class="a-content">
+            <div class="a-title">{{ n.title }}</div>
+            <div class="a-msg">{{ n.message }}</div>
+          </div>
+          <span class="a-time">{{ n.timestamp | date:'HH:mm น.' }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Filters Bar -->
+  <div class="filters-bar-flex">
+    <div class="status-filters">
+      <button class="filter-pill" [class.active]="filterStatus() === 'all'" (click)="filterStatus.set('all')">
+        ทั้งหมด ({{ actService.activities().length }})
+      </button>
+      <button class="filter-pill" [class.active]="filterStatus() === 'pending'" (click)="filterStatus.set('pending')">
+        รอดำเนินการ ({{ actService.pendingCount() }})
+      </button>
+      <button class="filter-pill" [class.active]="filterStatus() === 'completed'" (click)="filterStatus.set('completed')">
+        เสร็จสิ้นแล้ว ({{ actService.completedCount() }})
+      </button>
+    </div>
+
+    <div class="category-filters">
+      <select class="form-control" [ngModel]="filterCategory()" (ngModelChange)="filterCategory.set($event)">
+        <option value="all">ทุกหมวดหมู่กิจกรรม</option>
+        <option value="watering">ให้น้ำ (Watering)</option>
+        <option value="fertilizing">ใส่ปุ๋ย (Fertilizing)</option>
+        <option value="weeding">ตัดหญ้า / แต่งทางใบ (Weeding)</option>
+        <option value="sensor_check">ตรวจเซนเซอร์ (Sensor Check)</option>
+        <option value="harvest">เก็บเกี่ยว (Harvest)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Activities List Cards -->
+  <div class="activities-list">
+    @for (act of filteredActivities; track act.id) {
+      <div class="palm-card act-item-card" [class.completed]="act.status === 'completed'">
+        <div class="act-checkbox-zone">
+          <button class="check-toggle-btn" [class.checked]="act.status === 'completed'" (click)="toggleComplete(act.id)" title="สลับสถานะเสร็จสิ้น">
+            <span class="material-symbols-rounded">
+              {{ act.status === 'completed' ? 'check_box' : 'check_box_outline_blank' }}
+            </span>
+          </button>
+        </div>
+
+        <div class="act-content-zone">
+          <div class="act-header-row">
+            <div class="act-title-group">
+              <span class="badge badge-normal badge-xs">{{ act.categoryNameTh }}</span>
+              <h3 [class.strike]="act.status === 'completed'">{{ act.title }}</h3>
+            </div>
+            <div class="act-meta-badges">
+              <span class="badge" [class.badge-danger]="act.priority === 'high'" [class.badge-warning]="act.priority === 'medium'" [class.badge-normal]="act.priority === 'low'">
+                ความสำคัญ: {{ act.priority === 'high' ? 'สูง' : act.priority === 'medium' ? 'ปานกลาง' : 'ทั่วไป' }}
+              </span>
+              <span class="badge" [class.badge-normal]="act.status === 'completed'" [class.badge-warning]="act.status === 'pending'" [class.badge-info]="act.status === 'in_progress'">
+                {{ act.status === 'completed' ? 'เสร็จสิ้น' : act.status === 'in_progress' ? 'กำลังทำ' : 'รอดำเนินการ' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="act-details-row">
+            <div class="detail-cell">
+              <span class="material-symbols-rounded">map</span>
+              <span>แปลง: <strong>{{ act.plotName }}</strong></span>
+            </div>
+            <div class="detail-cell">
+              <span class="material-symbols-rounded">event</span>
+              <span>กำหนดวันที่: <strong>{{ act.scheduledDate }}</strong></span>
+            </div>
+            <div class="detail-cell">
+              <span class="material-symbols-rounded">person</span>
+              <span>ผู้รับผิดชอบ: <strong>{{ act.assignedTo }}</strong></span>
+            </div>
+          </div>
+
+          @if (act.notes) {
+            <p class="act-notes">{{ act.notes }}</p>
+          }
+
+          @if (act.completedAt) {
+            <div class="completed-timestamp">
+              <span class="material-symbols-rounded">task_alt</span>
+              <span>ทำเสร็จสมบูรณ์เมื่อ: {{ act.completedAt | date:'dd/MM/yyyy HH:mm น.' }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="act-actions-zone">
+          <button class="btn-icon" (click)="openEditModal(act)" title="แก้ไข">
+            <span class="material-symbols-rounded">edit</span>
+          </button>
+          <button class="btn-icon danger" (click)="deleteActivity(act.id)" title="ลบ">
+            <span class="material-symbols-rounded">delete</span>
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <div class="palm-card empty-state">
+        <span class="material-symbols-rounded empty-icon">assignment_turned_in</span>
+        <h4>ไม่มีรายการกิจกรรมในหมวดหมู่นี้</h4>
+        <p>คุณสามารถกดปุ่ม "เพิ่มกิจกรรมใหม่" เพื่อเริ่มวางแผนงานสวนปาล์มได้ทันที</p>
+        <button class="btn btn-primary" (click)="openAddModal()">เพิ่มกิจกรรมใหม่</button>
+      </div>
+    }
+  </div>
+
+  <!-- ADD / EDIT ACTIVITY MODAL -->
+  @if (showModal()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingAct ? 'แก้ไขกิจกรรม' : 'เพิ่มกิจกรรมงานสวนใหม่' }}</h3>
+          <button class="btn btn-ghost" (click)="closeModal()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>ชื่องาน / กิจกรรม *</label>
+            <input type="text" class="form-control" [(ngModel)]="actForm.title" placeholder="เช่น ใส่ปุ๋ยบำรุงทะลายรอบปลายปี, เปิดน้ำสปริงเกอร์...">
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>หมวดหมู่กิจกรรม</label>
+              <select class="form-control" [(ngModel)]="actForm.category">
+                <option value="watering">ให้น้ำ (Watering)</option>
+                <option value="fertilizing">ใส่ปุ๋ย (Fertilizing)</option>
+                <option value="weeding">ตัดหญ้า / กำจัดวัชพืช (Weeding)</option>
+                <option value="sensor_check">ตรวจสอบเซนเซอร์ IoT (Sensor Check)</option>
+                <option value="harvest">เก็บเกี่ยวผลผลิต (Harvest)</option>
+                <option value="pruning">แต่งทางใบปาล์ม (Pruning)</option>
+                <option value="pest_control">ป้องกันแมลงศัตรูพืช (Pest Control)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>แปลงปลูกปาล์ม</label>
+              <select class="form-control" [(ngModel)]="actForm.plotId">
+                @for (plot of farmService.plots(); track plot.id) {
+                  <option [value]="plot.id">{{ plot.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>วันที่กำหนดทำ *</label>
+              <input type="date" class="form-control" [(ngModel)]="actForm.scheduledDate">
+            </div>
+            <div class="form-group">
+              <label>ระดับความเร่งด่วน</label>
+              <select class="form-control" [(ngModel)]="actForm.priority">
+                <option value="low">ต่ำ (Low)</option>
+                <option value="medium">ปานกลาง (Medium)</option>
+                <option value="high">สูง / เร่งด่วน (High)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>สถานะกิจกรรม</label>
+              <select class="form-control" [(ngModel)]="actForm.status">
+                <option value="pending">รอดำเนินการ (Pending)</option>
+                <option value="in_progress">กำลังดำเนินการ (In Progress)</option>
+                <option value="completed">เสร็จสิ้น (Completed)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>ผู้รับผิดชอบ / ทีมคนงาน</label>
+            <input type="text" class="form-control" [(ngModel)]="actForm.assignedTo" placeholder="เช่น นายสมชาย, ทีมแทงปาล์มชุดที่ 1">
+          </div>
+
+          <div class="form-group">
+            <label>คำอธิบายและแนวทางปฏิบัติ</label>
+            <textarea class="form-control" [(ngModel)]="actForm.notes" placeholder="ระบุรายละเอียด เช่น เตรียมเครื่องยนต์ปั๊มน้ำ, ตรวจความชื้นดินก่อนลงมือ..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeModal()">ยกเลิก</button>
+          <button class="btn btn-primary" (click)="saveActivity()">บันทึกกิจกรรม</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

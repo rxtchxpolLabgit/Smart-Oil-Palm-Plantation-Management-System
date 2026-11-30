@@ -1,0 +1,18 @@
+<div class="smart-palm-layout">
+  <!-- Left Sidebar Navigation -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Main View Area -->
+  <div class="main-content-layout">
+    <!-- Top Navigation Bar -->
+    <app-topbar></app-topbar>
+
+    <!-- Page Body Routed View -->
+    <main class="page-body-container">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+
+  <!-- Toast Notification Overlay -->
+  <app-toast-container></app-toast-container>
+</div>

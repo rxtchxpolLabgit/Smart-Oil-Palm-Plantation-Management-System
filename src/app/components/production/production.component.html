@@ -1,0 +1,220 @@
+<div class="production-container">
+  <!-- Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-normal">PRODUCTION MANAGEMENT</span>
+        <span class="badge badge-sim">Yield & Harvest Analytics</span>
+      </div>
+      <h1 class="page-title">ระบบจัดการผลผลิตปาล์มน้ำมัน</h1>
+      <p class="page-subtitle">บันทึกการเก็บเกี่ยวผลผลิต น้ำหนักทะลาย ราคาขาย และสถิติแนวโน้มรายเดือน</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <span class="material-symbols-rounded">add_circle</span> บันทึกเก็บเกี่ยวผลผลิตใหม่
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="production-stats-grid">
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ผลผลิตสะสมรวม</span>
+        <div class="stat-icon"><span class="material-symbols-rounded">inventory</span></div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value text-neon">{{ prodService.totalWeightKg() | number }}</span>
+        <span class="stat-unit">กก.</span>
+      </div>
+      <div class="stat-footer">
+        <span>เทียบเท่า: <strong>{{ (prodService.totalWeightKg() / 1000) | number:'1.2-2' }} ตัน</strong></span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">รายได้จากการขายรวม</span>
+        <div class="stat-icon" style="background: rgba(245,158,11,0.15); color: var(--gold-400)">
+          <span class="material-symbols-rounded">payments</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: var(--gold-400)">฿{{ prodService.totalRevenue() | number }}</span>
+      </div>
+      <div class="stat-footer">
+        <span>จากรอบเก็บเกี่ยว {{ prodService.harvests().length }} ครั้ง</span>
+      </div>
+    </div>
+
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ราคาขายเฉลี่ย</span>
+        <div class="stat-icon" style="background: rgba(56,189,248,0.15); color: #38bdf8">
+          <span class="material-symbols-rounded">price_change</span>
+        </div>
+      </div>
+      <div class="stat-value-group">
+        <span class="stat-value" style="color: #38bdf8">฿{{ prodService.averagePricePerKg() }}</span>
+        <span class="stat-unit">/ กก.</span>
+      </div>
+      <div class="stat-footer">
+        <span>เกณฑ์ราคาสุราษฎร์ธานี (เกรด A)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Yield & Price Chart -->
+  <div class="palm-card chart-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">bar_chart</span></div>
+        <div>
+          <h3>สถิติผลผลิตและแนวโน้มราคาขายรายเดือน (Monthly Yield & Price)</h3>
+          <p class="subtitle">เปรียบเทียบปริมาณทะลายปาล์ม (กก.) และราคาขายเฉลี่ย (บาท/กก.)</p>
+        </div>
+      </div>
+      <span class="badge badge-normal">Monthly Trends</span>
+    </div>
+    <div class="chart-canvas-box">
+      <canvas #monthlyChartRef></canvas>
+    </div>
+  </div>
+
+  <!-- Harvest History Table -->
+  <div class="palm-card history-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">history</span></div>
+        <div>
+          <h3>ประวัติการเก็บเกี่ยวผลผลิตปาล์มน้ำมัน</h3>
+          <p class="subtitle">บันทึกข้อมูลวันที่เก็บเกี่ยว แหล่งรับซื้อ เกรดคุณภาพ และยอดเงินรวม</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="palm-table-container">
+      <table class="palm-table">
+        <thead>
+          <tr>
+            <th>วันที่เก็บเกี่ยว</th>
+            <th>แปลงปลูก</th>
+            <th>น้ำหนักผลผลิต (กก.)</th>
+            <th>ราคา / กก.</th>
+            <th>ยอดขายรวม (บาท)</th>
+            <th>ผู้รับซื้อ / ลานเท</th>
+            <th>% น้ำมัน</th>
+            <th>เกรด</th>
+            <th>หมายเหตุ</th>
+            <th>จัดการ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of prodService.harvests(); track item.id) {
+            <tr>
+              <td><strong>{{ item.date }}</strong></td>
+              <td>{{ item.plotName }}</td>
+              <td><span class="text-neon font-bold">{{ item.weightKg | number }} กก.</span></td>
+              <td>฿{{ item.pricePerKg | number:'1.2-2' }}</td>
+              <td><strong style="color: var(--gold-400)">฿{{ item.totalAmount | number:'1.2-2' }}</strong></td>
+              <td>{{ item.buyerName }}</td>
+              <td>{{ item.oilPercentage }}%</td>
+              <td>
+                <span class="badge" [class.badge-normal]="item.qualityGrade === 'A'" [class.badge-warning]="item.qualityGrade === 'B'">
+                  เกรด {{ item.qualityGrade }}
+                </span>
+              </td>
+              <td class="text-secondary">{{ item.notes || '-' }}</td>
+              <td>
+                <div class="action-btn-group">
+                  <button class="btn-icon" (click)="openEditModal(item)" title="แก้ไข">
+                    <span class="material-symbols-rounded">edit</span>
+                  </button>
+                  <button class="btn-icon danger" (click)="deleteHarvest(item.id)" title="ลบ">
+                    <span class="material-symbols-rounded">delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10" class="empty-state">ไม่มีข้อมูลการเก็บเกี่ยวผลผลิต</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT HARVEST MODAL -->
+  @if (showModal()) {
+    <div class="modal-backdrop" (click)="closeModal()">
+      <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingHarvest ? 'แก้ไขบันทึกผลผลิต' : 'บันทึกการเก็บเกี่ยวผลผลิตใหม่' }}</h3>
+          <button class="btn btn-ghost" (click)="closeModal()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>วันที่เก็บเกี่ยว *</label>
+              <input type="date" class="form-control" [(ngModel)]="harvestForm.date">
+            </div>
+            <div class="form-group">
+              <label>แปลงปลูกปาล์ม *</label>
+              <select class="form-control" [(ngModel)]="harvestForm.plotId">
+                @for (plot of farmService.plots(); track plot.id) {
+                  <option [value]="plot.id">{{ plot.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>น้ำหนักผลผลิต (กิโลกรัม) *</label>
+              <input type="number" class="form-control" [(ngModel)]="harvestForm.weightKg">
+            </div>
+            <div class="form-group">
+              <label>ราคาขายต่อกิโลกรัม (บาท) *</label>
+              <input type="number" step="0.05" class="form-control" [(ngModel)]="harvestForm.pricePerKg">
+            </div>
+            <div class="form-group">
+              <label>คำนวณยอดขายรวม</label>
+              <input type="text" class="form-control" [value]="'฿' + (calculatedTotal | number:'1.2-2')" readonly style="color: var(--gold-400); font-weight: 700">
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>โรงงานสกัด / ลานเทรับซื้อ</label>
+              <input type="text" class="form-control" [(ngModel)]="harvestForm.buyerName" placeholder="เช่น บมจ.สหอุตสาหกรรมน้ำมันปาล์ม">
+            </div>
+            <div class="form-group">
+              <label>เปอร์เซ็นต์น้ำมัน (% Oil)</label>
+              <input type="number" step="0.1" class="form-control" [(ngModel)]="harvestForm.oilPercentage">
+            </div>
+            <div class="form-group">
+              <label>เกรดคุณภาพผลผลิต</label>
+              <select class="form-control" [(ngModel)]="harvestForm.qualityGrade">
+                <option value="A">เกรด A (สุกพอดี ไร้ทะลายดิบ)</option>
+                <option value="B">เกรด B (ปานกลาง)</option>
+                <option value="C">เกรด C</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>หมายเหตุ</label>
+            <textarea class="form-control" [(ngModel)]="harvestForm.notes" placeholder="ระบุข้อมูลเพิ่มเติมเกี่ยวกับการขนส่งหรือคุณภาพ..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeModal()">ยกเลิก</button>
+          <button class="btn btn-primary" (click)="saveHarvest()">บันทึกข้อมูลผลผลิต</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

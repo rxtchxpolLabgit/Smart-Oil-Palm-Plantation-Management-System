@@ -1,0 +1,293 @@
+.activity-container {
+  padding: 24px 32px 60px;
+}
+
+.page-header-flex {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  .badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .page-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-white);
+  }
+
+  .page-subtitle {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+  }
+}
+
+.notification-banner-card {
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, rgba(16, 74, 58, 0.3) 0%, rgba(12, 38, 30, 0.8) 100%);
+
+  .alerts-stream-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+
+    @media (max-width: 900px) {
+      grid-template-columns: 1fr;
+    }
+
+    .alert-pill-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(6, 26, 20, 0.8);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+
+      &.danger { border-left: 3px solid #ef4444; .a-icon { color: #f87171; } }
+      &.warning { border-left: 3px solid var(--gold-400); .a-icon { color: var(--gold-400); } }
+      &.info { border-left: 3px solid #38bdf8; .a-icon { color: #38bdf8; } }
+
+      .a-icon {
+        span { font-size: 20px; }
+      }
+
+      .a-content {
+        flex: 1;
+
+        .a-title {
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: var(--text-white);
+          margin-bottom: 2px;
+        }
+
+        .a-msg {
+          font-size: 0.725rem;
+          color: var(--text-secondary);
+          line-height: 1.35;
+        }
+      }
+
+      .a-time {
+        font-size: 0.65rem;
+        color: var(--text-muted);
+      }
+    }
+  }
+}
+
+.filters-bar-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  .status-filters {
+    display: flex;
+    gap: 6px;
+
+    .filter-pill {
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      border-radius: var(--radius-full);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+
+      &:hover { color: var(--text-white); }
+
+      &.active {
+        background: rgba(16, 185, 129, 0.2);
+        border-color: var(--neon-green);
+        color: var(--neon-green);
+        font-weight: 600;
+      }
+    }
+  }
+
+  .category-filters {
+    min-width: 220px;
+  }
+}
+
+.activities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .act-item-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+    transition: all var(--transition-fast);
+
+    &.completed {
+      opacity: 0.75;
+      background: rgba(6, 26, 20, 0.5);
+      border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .act-checkbox-zone {
+      margin-top: 2px;
+
+      .check-toggle-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        padding: 0;
+        display: flex;
+
+        span { font-size: 24px; }
+
+        &:hover { color: var(--neon-green); }
+
+        &.checked {
+          color: var(--neon-green);
+        }
+      }
+    }
+
+    .act-content-zone {
+      flex: 1;
+
+      .act-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+
+        .act-title-group {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+
+          h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-white);
+
+            &.strike {
+              text-decoration: line-through;
+              color: var(--text-muted);
+            }
+          }
+        }
+
+        .act-meta-badges {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+      }
+
+      .act-details-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 18px;
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        margin-bottom: 8px;
+
+        .detail-cell {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+
+          span.material-symbols-rounded { font-size: 16px; color: var(--emerald-400); }
+          strong { color: var(--text-white); }
+        }
+      }
+
+      .act-notes {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        line-height: 1.45;
+        background: rgba(255, 255, 255, 0.02);
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        margin-bottom: 6px;
+      }
+
+      .completed-timestamp {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.725rem;
+        color: var(--neon-green);
+
+        span { font-size: 15px; }
+      }
+    }
+
+    .act-actions-zone {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      .btn-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+
+        span { font-size: 15px; }
+
+        &:hover {
+          background: rgba(16, 185, 129, 0.15);
+          color: var(--neon-green);
+          border-color: var(--neon-green);
+        }
+
+        &.danger:hover {
+          background: rgba(239, 68, 68, 0.15);
+          color: #f87171;
+          border-color: #ef4444;
+        }
+      }
+    }
+  }
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}

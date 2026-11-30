@@ -1,0 +1,137 @@
+<div class="weather-page-container">
+  <!-- Demo Weather Banner Notice -->
+  <div class="demo-weather-banner">
+    <div class="banner-icon-box">
+      <span class="material-symbols-rounded">cloud_sync</span>
+    </div>
+    <div class="banner-text">
+      <strong>DEMO WEATHER DATA (ระบบจำลองข้อมูลสภาพอากาศ)</strong>
+      <p>
+        ปัจจุบันระบบแสดงผลด้วย <strong>Demo Weather Data</strong> ออกแบบรองรับการเชื่อมต่อ OpenWeatherMap API / TMD Weather API 
+        เมื่อใส่ API Key ในอนาคต โดยโครงสร้างข้อมูล (JSON Interface) ถูกเตรียมพร้อมเรียบร้อยแล้ว
+      </p>
+    </div>
+    <button class="btn btn-outline-gold btn-sm" (click)="refreshWeatherData()">
+      <span class="material-symbols-rounded">refresh</span> รีเฟรชข้อมูล
+    </button>
+  </div>
+
+  <!-- Header -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-info">WEATHER MONITORING</span>
+        <span class="badge badge-sim">Demo Station</span>
+      </div>
+      <h1 class="page-title">สภาพอากาศและแนวโน้มกลุ่มฝน</h1>
+      <p class="page-subtitle">สถานีตรวจวัดสภาพอากาศเพื่อการเกษตรกรรม อ.กาญจนดิษฐ์ จ.สุราษฎร์ธานี</p>
+    </div>
+  </div>
+
+  <!-- Big Hero Weather Card -->
+  <div class="palm-card hero-weather-card">
+    <div class="hero-left">
+      <div class="city-name-group">
+        <span class="material-symbols-rounded loc-icon">location_on</span>
+        <h2>{{ weatherService.weather().city }}, {{ weatherService.weather().province }}</h2>
+        <span class="badge badge-normal badge-xs">พื้นที่ปลูกปาล์มหลัก</span>
+      </div>
+      <p class="last-sync">อัปเดตข้อมูลล่าสุด: {{ weatherService.weather().lastUpdated | date:'dd/MM/yyyy HH:mm:ss น.' }}</p>
+
+      <div class="temp-display-large">
+        <span class="material-symbols-rounded weather-big-icon">{{ weatherService.weather().conditionIcon }}</span>
+        <div class="temp-numbers">
+          <div class="temp-val">{{ weatherService.weather().temperature }}<span>°C</span></div>
+          <div class="temp-feels">รู้สึกเหมือน: <strong>{{ weatherService.weather().feelsLike }}°C</strong></div>
+        </div>
+      </div>
+
+      <div class="weather-summary-bubble">
+        <span class="material-symbols-rounded">info</span>
+        <span>{{ weatherService.weather().summaryInsight }}</span>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="hero-stats-grid">
+        <div class="h-stat-card">
+          <div class="h-top">
+            <span class="material-symbols-rounded">water_drop</span>
+            <span>ความชื้นสัมพัทธ์</span>
+          </div>
+          <div class="h-val">{{ weatherService.weather().humidity }}% RH</div>
+          <div class="h-sub">อยู่ในเกณฑ์ดีสำหรับสวนปาล์ม</div>
+        </div>
+
+        <div class="h-stat-card">
+          <div class="h-top">
+            <span class="material-symbols-rounded">umbrella</span>
+            <span>โอกาสเกิดฝน (PoP)</span>
+          </div>
+          <div class="h-val" style="color: #38bdf8">{{ weatherService.weather().popRain }}%</div>
+          <div class="h-sub">ฝนสะสม: {{ weatherService.weather().rainfallMm }} mm</div>
+        </div>
+
+        <div class="h-stat-card">
+          <div class="h-top">
+            <span class="material-symbols-rounded">air</span>
+            <span>ความเร็วและทิศทางลม</span>
+          </div>
+          <div class="h-val">{{ weatherService.weather().windSpeedKmh }} กม./ชม.</div>
+          <div class="h-sub">{{ weatherService.weather().windDirection }}</div>
+        </div>
+
+        <div class="h-stat-card">
+          <div class="h-top">
+            <span class="material-symbols-rounded">wb_sunny</span>
+            <span>ดัชนีรังสียูวี (UV Index)</span>
+          </div>
+          <div class="h-val" style="color: var(--gold-400)">{{ weatherService.weather().uvIndex }} / 10</div>
+          <div class="h-sub">แดดปานกลางถึงจัด</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hourly Forecast Cards Carousel / Horizontal Grid -->
+  <div class="hourly-section">
+    <div class="section-title-row">
+      <div class="title-left">
+        <span class="material-symbols-rounded">schedule</span>
+        <h3>พยากรณ์สภาพอากาศรายชั่วโมง (12 Hours Ahead)</h3>
+      </div>
+      <span class="hourly-note">จำลองอุณหภูมิและความน่าจะเป็นของฝน</span>
+    </div>
+
+    <div class="hourly-cards-scroll">
+      @for (h of weatherService.weather().hourlyForecast; track h.time) {
+        <div class="hourly-card" [class.rainy]="h.popRain >= 50">
+          <span class="h-time">{{ h.time }}</span>
+          <span class="material-symbols-rounded h-icon">{{ h.icon }}</span>
+          <span class="h-temp">{{ h.temperature }}°C</span>
+          <div class="h-pop">
+            <span class="material-symbols-rounded">water_drop</span>
+            <span>{{ h.popRain }}%</span>
+          </div>
+          <span class="h-cond">{{ h.condition }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- 24h Weather Trends Chart -->
+  <div class="palm-card trend-chart-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">timeline</span></div>
+        <div>
+          <h3>แนวโน้มสภาพอากาศ (Weather Trends Simulation)</h3>
+          <p class="subtitle">เส้นแนวโน้มการเปลี่ยนแปลงอุณหภูมิและโอกาสเกิดฝนตกในพื้นที่</p>
+        </div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas #weatherTrendsCanvas></canvas>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,241 @@
+<div class="iot-monitoring-container">
+  <!-- Top Title and Controls Bar -->
+  <div class="page-header-flex">
+    <div>
+      <div class="badge-row">
+        <span class="badge badge-sim">
+          <span class="pulse-dot"></span> SIMULATED DATA
+        </span>
+        <span class="badge badge-normal">5 VIRTUAL SENSORS ACTIVE</span>
+      </div>
+      <h1 class="page-title">ระบบตรวจสอบเซนเซอร์ IoT สวนปาล์ม</h1>
+      <p class="page-subtitle">Real-Time Sensor Telemetry & Software Simulation Engine</p>
+    </div>
+
+    <!-- Simulation Main Controls -->
+    <div class="sim-actions-group">
+      @if (!sensorSim.config().isRunning) {
+        <button class="btn btn-primary" (click)="sensorSim.startSimulation()">
+          <span class="material-symbols-rounded">play_arrow</span> Start Simulation
+        </button>
+      } @else {
+        <button class="btn btn-outline" (click)="sensorSim.stopSimulation()">
+          <span class="material-symbols-rounded">pause</span> Stop Simulation
+        </button>
+      }
+      <button class="btn btn-ghost" (click)="sensorSim.resetSimulation()">
+        <span class="material-symbols-rounded">restart_alt</span> Reset
+      </button>
+    </div>
+  </div>
+
+  <!-- Simulation Control Pill Bar -->
+  <div class="palm-card sim-control-banner">
+    <div class="sc-left">
+      <div class="sc-status">
+        <span class="pulse-dot" [class.paused]="!sensorSim.config().isRunning"></span>
+        <span class="sc-title">
+          สถานะเครื่องยนต์จำลอง: 
+          <strong>{{ sensorSim.config().isRunning ? 'กำลังทำงาน (อัตราสุ่ม 3–5 วินาที)' : 'หยุดชั่วคราว' }}</strong>
+        </span>
+      </div>
+      <div class="sc-desc">
+        ข้อมูลจำลองแสดงพฤติกรรมความสัมพันธ์ทางกายภาพจริง (การระเหยน้ำตามอุณหภูมิ, ฝนตกเพิ่มความชื้น, ดินกรด)
+      </div>
+    </div>
+    <div class="sc-right">
+      <button 
+        class="btn btn-sm btn-outline" 
+        [class.active-pill]="sensorSim.config().rainSimulationActive"
+        (click)="sensorSim.toggleRainSimulation()">
+        <span class="material-symbols-rounded">water</span>
+        {{ sensorSim.config().rainSimulationActive ? 'หยุดจำลองฝน' : 'จำลองฝนตกหนัก' }}
+      </button>
+      <button 
+        class="btn btn-sm btn-outline-gold" 
+        [class.active-pill]="sensorSim.config().droughtSimulationActive"
+        (click)="sensorSim.toggleDroughtSimulation()">
+        <span class="material-symbols-rounded">wb_sunny</span>
+        {{ sensorSim.config().droughtSimulationActive ? 'ยกเลิกภาวะแล้ง' : 'จำลองภัยแล้งจัด' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- 5 Sensor Telemetry Cards Grid -->
+  <div class="sensors-grid">
+    @for (sensor of sensorSim.sensors(); track sensor.id) {
+      <div class="palm-card sensor-card clickable" (click)="openDetail(sensor)">
+        <div class="sensor-card-top">
+          <div class="sensor-type-badge">
+            <span class="material-symbols-rounded sensor-icon">{{ sensor.icon }}</span>
+            <div class="sensor-title-box">
+              <h3>{{ sensor.nameTh }}</h3>
+              <span class="sensor-code">{{ sensor.name }}</span>
+            </div>
+          </div>
+          <span class="badge" [class.badge-normal]="sensor.status === 'normal'" [class.badge-warning]="sensor.status === 'warning'" [class.badge-danger]="sensor.status === 'critical'">
+            <span class="pulse-dot"></span>
+            {{ sensor.status === 'normal' ? 'ปกติ' : sensor.status === 'warning' ? 'เฝ้าระวัง' : 'ผิดปกติ' }}
+          </span>
+        </div>
+
+        <!-- Big Metric Value Display -->
+        <div class="sensor-value-zone">
+          <div class="sensor-number">
+            <span class="main-val">{{ sensor.value | number:(sensor.type === 'soil_ph' ? '1.2-2' : '1.1-1') }}</span>
+            <span class="unit-val">{{ sensor.unit }}</span>
+          </div>
+          <div class="trend-badge" [class.trend-up]="sensor.trend === 'up'" [class.trend-down]="sensor.trend === 'down'">
+            <span class="material-symbols-rounded">
+              {{ sensor.trend === 'up' ? 'north' : sensor.trend === 'down' ? 'south' : 'remove' }}
+            </span>
+            <span>24h: {{ sensor.change24h > 0 ? '+' : '' }}{{ sensor.change24h }}</span>
+          </div>
+        </div>
+
+        <p class="sensor-desc">{{ sensor.description }}</p>
+
+        <!-- Hardware & Status Row -->
+        <div class="sensor-meta-row">
+          <div class="meta-item">
+            <span class="material-symbols-rounded">battery_charging_full</span>
+            <span>{{ sensor.batteryLevel }}%</span>
+          </div>
+          <div class="meta-item">
+            <span class="material-symbols-rounded">wifi</span>
+            <span>{{ sensor.signalRssi }} dBm</span>
+          </div>
+          <div class="meta-item">
+            <span class="material-symbols-rounded">schedule</span>
+            <span>{{ sensor.lastUpdated | date:'HH:mm:ss น.' }}</span>
+          </div>
+          <div class="meta-online">
+            <span class="status-dot-green"></span>
+            <span>ONLINE</span>
+          </div>
+        </div>
+
+        <div class="card-click-hint">
+          <span>คลิกเพื่อดูกราฟย้อนหลังและข้อมูลทางเทคนิค &rarr;</span>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Historical Live Stream Table -->
+  <div class="palm-card history-table-card">
+    <div class="card-header-flex">
+      <div class="card-title-group">
+        <div class="icon-box"><span class="material-symbols-rounded">history</span></div>
+        <div>
+          <h3>ตารางประวัติบันทึกข้อมูลเซนเซอร์ (Sensor Telemetry Logs)</h3>
+          <p class="subtitle">บันทึกข้อมูลย้อนหลัง 24 ชั่วโมงจาก Software Simulation Engine</p>
+        </div>
+      </div>
+      <span class="badge badge-sim">Simulated Log Stream</span>
+    </div>
+
+    <div class="palm-table-container">
+      <table class="palm-table">
+        <thead>
+          <tr>
+            <th>เวลา</th>
+            <th>ความชื้นในดิน (%)</th>
+            <th>ค่า pH ดิน</th>
+            <th>ปริมาณน้ำฝน (mm)</th>
+            <th>อุณหภูมิ (°C)</th>
+            <th>ความชื้นอากาศ (%RH)</th>
+            <th>สถานะการเชื่อมต่อ</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of sensorSim.history().slice(-12).reverse(); track row.timestamp) {
+            <tr>
+              <td><strong>{{ row.timeLabel }}</strong></td>
+              <td>
+                <span class="badge" [class.badge-normal]="row.soilMoisture >= 45" [class.badge-warning]="row.soilMoisture < 45">
+                  {{ row.soilMoisture }}%
+                </span>
+              </td>
+              <td>{{ row.soilPh }}</td>
+              <td>{{ row.rainfall }} mm</td>
+              <td>{{ row.temperature }}°C</td>
+              <td>{{ row.humidity }}%</td>
+              <td>
+                <span class="badge badge-normal badge-xs">
+                  <span class="pulse-dot"></span> SIMULATED OK
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SENSOR DETAIL MODAL -->
+  @if (sensorSim.selectedSensor(); as sensor) {
+    <div class="modal-backdrop" (click)="closeDetail()">
+      <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="card-title-group">
+            <div class="icon-box"><span class="material-symbols-rounded">{{ sensor.icon }}</span></div>
+            <div>
+              <h3>{{ sensor.nameTh }} ({{ sensor.name }})</h3>
+              <p class="subtitle">รหัสอุปกรณ์โหนด ESP32-PALM-001 &bull; ช่องสัญญาณ ADC Channel 1</p>
+            </div>
+          </div>
+          <button class="btn btn-ghost" (click)="closeDetail()">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-stats-grid">
+            <div class="mini-stat">
+              <span class="label">ค่าปัจจุบัน</span>
+              <strong class="text-neon">{{ sensor.value }} {{ sensor.unit }}</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="label">เกณฑ์มาตรฐาน</span>
+              <strong>{{ sensor.minThreshold }} - {{ sensor.maxThreshold }} {{ sensor.unit }}</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="label">ระดับแบตเตอรี่</span>
+              <strong>{{ sensor.batteryLevel }}% (Solar LiFePO4)</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="label">สัญญาณ RSSI</span>
+              <strong>{{ sensor.signalRssi }} dBm (ดีมาก)</strong>
+            </div>
+          </div>
+
+          <div class="modal-chart-wrap">
+            <div class="modal-chart-title">
+              <span class="material-symbols-rounded">show_chart</span>
+              <h4>กราฟข้อมูลย้อนหลัง 24 ชั่วโมง (Simulation Time-Series)</h4>
+            </div>
+            <div class="canvas-box">
+              <canvas #modalHistoryChartRef></canvas>
+            </div>
+          </div>
+
+          <div class="modal-tech-specs">
+            <h4>ข้อมูลทางเทคนิคและการเตรียมเชื่อมต่อฮาร์ดแวร์จริง:</h4>
+            <ul>
+              <li><strong>โมเดลเซนเซอร์รองรับ:</strong> Capacitive Soil Moisture v2.0 / Industrial RS485 Modbus pH Probe</li>
+              <li><strong>ไมโครคอนโทรลเลอร์เป้าหมาย:</strong> ESP32 30-Pin NodeMCU (Wi-Fi + BLE)</li>
+              <li><strong>REST API Payload Target:</strong> <code>POST /api/sensors/data</code></li>
+              <li><strong>โปรโตคอลเสริมในอนาคต:</strong> MQTT (Topic: <code>smartpalm/plot01/telemetry</code>)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="closeDetail()">ปิด</button>
+          <button class="btn btn-primary" (click)="closeDetail()">เสร็จสิ้น</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
