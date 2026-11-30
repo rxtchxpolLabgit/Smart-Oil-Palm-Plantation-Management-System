@@ -164,7 +164,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
             interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: {
-                labels: { color: '#334155', font: { family: 'Prompt', size: 11, weight: 'bold' } }
+                labels: { color: '#334155', font: { family: 'Prompt', size: 11, weight: 'bold' as const } }
               }
             },
             scales: {
@@ -292,7 +292,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       plugins: {
         legend: {
           display: true,
-          labels: { color: '#334155', font: { family: 'Prompt', size: 11, weight: 'bold' } }
+          labels: { color: '#334155', font: { family: 'Prompt', size: 11, weight: 'bold' as const } }
         }
       },
       scales: {
