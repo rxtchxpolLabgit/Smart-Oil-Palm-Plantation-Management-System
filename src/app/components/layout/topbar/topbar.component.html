@@ -142,6 +142,10 @@
           </div>
 
           <div class="profile-dropdown-actions">
+            <button type="button" class="profile-action-btn" (click)="openEditProfileModal()">
+              <span class="material-symbols-rounded">edit</span>
+              <span>แก้ไขชื่อ / ข้อมูลบัญชี (Edit Profile)</span>
+            </button>
             <button type="button" class="profile-action-btn" (click)="openChangePasswordModal()">
               <span class="material-symbols-rounded">lock_reset</span>
               <span>เปลี่ยนรหัสผ่าน (Change Password)</span>
@@ -156,6 +160,64 @@
     </div>
   </div>
 </header>
+
+<!-- Edit Profile Modal -->
+@if (showEditProfileModal()) {
+  <div class="pw-modal-backdrop" (click)="closeEditProfileModal()">
+    <div class="pw-modal-card" (click)="$event.stopPropagation()">
+      <div class="pw-modal-header">
+        <div class="pw-title-group">
+          <span class="material-symbols-rounded pw-icon">manage_accounts</span>
+          <div>
+            <h3>แก้ไขชื่อ / ข้อมูลบัญชี</h3>
+            <p>{{ authService.currentUser()?.email }}</p>
+          </div>
+        </div>
+        <button type="button" class="close-modal-btn" (click)="closeEditProfileModal()">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      @if (profileError()) {
+        <div class="pw-alert-error">
+          <span class="material-symbols-rounded">error</span>
+          <span>{{ profileError() }}</span>
+        </div>
+      }
+
+      <form class="pw-form" (ngSubmit)="submitEditProfile()">
+        <div class="pw-field">
+          <label for="editName">ชื่อ-นามสกุล</label>
+          <input
+            id="editName"
+            name="editName"
+            type="text"
+            [(ngModel)]="editFullName"
+            placeholder="กรอกชื่อ-นามสกุล"
+            required />
+        </div>
+
+        <div class="pw-field">
+          <label for="editRole">บทบาทในสวน (Role)</label>
+          <select id="editRole" name="editRole" [(ngModel)]="editRole">
+            <option value="เจ้าของสวน • Owner">เจ้าของสวน • Owner</option>
+            <option value="ผู้จัดการสวน • Admin">ผู้จัดการสวน • Admin</option>
+            <option value="นักวิชาการเกษตร • Agronomist">นักวิชาการเกษตร • Agronomist</option>
+            <option value="เจ้าหน้าที่ดูแลแปลง • Staff">เจ้าหน้าที่ดูแลแปลง • Staff</option>
+          </select>
+        </div>
+
+        <div class="pw-modal-footer">
+          <button type="button" class="btn btn-outline" (click)="closeEditProfileModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">
+            <span class="material-symbols-rounded">save</span>
+            บันทึกการเปลี่ยนแปลง
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
 
 <!-- Change Password Modal -->
 @if (showChangePasswordModal()) {

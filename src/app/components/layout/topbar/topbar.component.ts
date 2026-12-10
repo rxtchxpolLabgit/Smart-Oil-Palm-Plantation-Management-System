@@ -24,7 +24,12 @@ export class TopbarComponent implements OnInit, OnDestroy {
   public currentTime = signal(new Date());
   public showNotificationDrawer = signal(false);
   public showProfileModal = signal(false);
+  public showEditProfileModal = signal(false);
   public showChangePasswordModal = signal(false);
+
+  public editFullName = '';
+  public editRole = '';
+  public profileError = signal('');
 
   public currentPassword = '';
   public newPassword = '';
@@ -72,6 +77,40 @@ export class TopbarComponent implements OnInit, OnDestroy {
     if (this.showProfileModal()) {
       this.showNotificationDrawer.set(false);
     }
+  }
+
+  openEditProfileModal() {
+    const user = this.authService.currentUser();
+    this.showProfileModal.set(false);
+    this.editFullName = user?.fullName || '';
+    this.editRole = user?.role || 'เจ้าของสวน • Owner';
+    this.profileError.set('');
+    this.showEditProfileModal.set(true);
+  }
+
+  closeEditProfileModal() {
+    this.showEditProfileModal.set(false);
+  }
+
+  submitEditProfile() {
+    this.profileError.set('');
+    if (!this.editFullName.trim()) {
+      this.profileError.set('กรุณากรอกชื่อ-นามสกุล');
+      return;
+    }
+
+    const res = this.authService.updateProfile({
+      fullName: this.editFullName,
+      role: this.editRole
+    });
+
+    if (!res.ok) {
+      this.profileError.set(res.message);
+      return;
+    }
+
+    this.toastService.success('บันทึกสำเร็จ', res.message);
+    this.closeEditProfileModal();
   }
 
   openChangePasswordModal() {

@@ -201,6 +201,41 @@ export class AuthService {
     return { ok: true, message: 'ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว สามารถเข้าสู่ระบบได้ทันที' };
   }
 
+  updateProfile(payload: { fullName: string; role: string }): { ok: boolean; message: string } {
+    const session = this.currentUserSignal();
+    if (!session) {
+      return { ok: false, message: 'กรุณาเข้าสู่ระบบก่อนแก้ไขข้อมูลบัญชี' };
+    }
+
+    const trimmedName = payload.fullName.trim();
+    if (!trimmedName) {
+      return { ok: false, message: 'กรุณากรอกชื่อ-นามสกุล' };
+    }
+
+    const users = this.loadUsers();
+    const idx = users.findIndex(u => u.id === session.id || u.email.toLowerCase() === session.email.toLowerCase());
+    if (idx === -1) {
+      return { ok: false, message: 'ไม่พบข้อมูลบัญชีผู้ใช้' };
+    }
+
+    const updatedRole = payload.role.trim() || users[idx].role;
+    const updatedInitials = this.computeInitials(trimmedName);
+
+    users[idx].fullName = trimmedName;
+    users[idx].role = updatedRole;
+    users[idx].initials = updatedInitials;
+    this.saveUsers(users);
+
+    this.saveSession({
+      ...session,
+      fullName: trimmedName,
+      role: updatedRole,
+      initials: updatedInitials
+    });
+
+    return { ok: true, message: 'อัปเดตชื่อและข้อมูลบัญชีเรียบร้อยแล้ว' };
+  }
+
   logout(): void {
     this.saveSession(null);
     this.router.navigate(['/login']);
