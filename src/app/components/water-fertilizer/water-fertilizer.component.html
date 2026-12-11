@@ -165,55 +165,95 @@
 
   <!-- TAB 2: FERTILIZER SYSTEM -->
   @if (activeTab() === 'fertilizer') {
+    @let fertAdv = wfService.getFertilizerAdvisory();
     <div class="tab-content-zone">
-      <!-- Fertilizer Advisory Note -->
-      <div class="palm-card fert-advisory-card" [class.ready]="wfService.getFertilizerAdvisory().canFertilize" [class.not-ready]="!wfService.getFertilizerAdvisory().canFertilize">
+      <!-- AI Fertilizer Timing Analyzer Card -->
+      <div class="palm-card fert-advisory-card"
+           [class.ready]="fertAdv.verdictLevel === 'APPLY_NOW'"
+           [class.caution]="fertAdv.verdictLevel === 'CAUTION'"
+           [class.not-ready]="fertAdv.verdictLevel === 'DO_NOT_APPLY'">
         <div class="card-header-flex">
           <div class="card-title-group">
             <div class="icon-box">
               <span class="material-symbols-rounded">
-                {{ wfService.getFertilizerAdvisory().canFertilize ? 'check_circle' : 'warning' }}
+                {{ fertAdv.verdictLevel === 'APPLY_NOW' ? 'check_circle' : fertAdv.verdictLevel === 'CAUTION' ? 'schedule' : 'warning' }}
               </span>
             </div>
             <div>
-              <h3>คำแนะนำช่วงเวลาที่ควรพิจารณาใส่ปุ๋ย (Environmental Readiness)</h3>
-              <p class="subtitle">วิเคราะห์จากความชื้นในดิน ค่ากรด-ด่าง (pH) และโอกาสฝนตกหนักชะล้าง</p>
+              <div class="ai-title-row">
+                <h3>AI วิเคราะห์ความพร้อมและช่วงเวลาการให้ปุ๋ย</h3>
+                <span class="ai-demo-pill">SIMULATED AI ANALYSIS</span>
+              </div>
+              <p class="subtitle">วิเคราะห์จากปริมาณฝน โอกาสเกิดฝน ค่า pH ความชื้นในดิน อุณหภูมิ และความชื้นอากาศ</p>
             </div>
           </div>
-          <span class="badge" [class.badge-normal]="wfService.getFertilizerAdvisory().canFertilize" [class.badge-warning]="!wfService.getFertilizerAdvisory().canFertilize">
-            {{ wfService.getFertilizerAdvisory().statusText }}
+          <span class="badge"
+                [class.badge-normal]="fertAdv.verdictLevel === 'APPLY_NOW'"
+                [class.badge-warning]="fertAdv.verdictLevel === 'CAUTION'"
+                [class.badge-danger]="fertAdv.verdictLevel === 'DO_NOT_APPLY'">
+            {{ fertAdv.statusText }}
           </span>
         </div>
 
-        <div class="fert-condition-checks">
-          <div class="condition-box">
-            <div class="c-title">
-              <span class="material-symbols-rounded">water_drop</span>
-              <span>1. สภาพความชื้นในดิน</span>
+        <!-- AI Readiness Score Meter -->
+        <div class="ai-score-banner">
+          <div class="score-left">
+            <span class="score-label">AI Readiness Score (ความพร้อมในการใส่ปุ๋ย)</span>
+            <div class="score-value-row">
+              <span class="score-num">{{ fertAdv.readinessScore }}%</span>
+              <span class="score-note">{{ fertAdv.recommendationNote }}</span>
             </div>
-            <p>{{ wfService.getFertilizerAdvisory().conditionAnalysis.soilMoistureStatus }}</p>
           </div>
-
-          <div class="condition-box">
-            <div class="c-title">
-              <span class="material-symbols-rounded">science</span>
-              <span>2. สภาพกรด-ด่างในดิน (pH)</span>
+          <div class="score-bar-track">
+            <div class="score-bar-fill"
+                 [style.width.%]="fertAdv.readinessScore"
+                 [class.good]="fertAdv.verdictLevel === 'APPLY_NOW'"
+                 [class.warn]="fertAdv.verdictLevel === 'CAUTION'"
+                 [class.bad]="fertAdv.verdictLevel === 'DO_NOT_APPLY'">
             </div>
-            <p>{{ wfService.getFertilizerAdvisory().conditionAnalysis.soilPhStatus }}</p>
           </div>
+        </div>
 
-          <div class="condition-box">
-            <div class="c-title">
-              <span class="material-symbols-rounded">rainy</span>
-              <span>3. ความเสี่ยงฝนชะล้างปุ๋ย</span>
+        <!-- 4 Environmental Factors Grid -->
+        <div class="fert-condition-checks four-cols">
+          @for (f of fertAdv.factors; track f.id) {
+            <div class="condition-box" [class]="f.status">
+              <div class="c-header-row">
+                <div class="c-title">
+                  <span class="material-symbols-rounded">{{ f.icon }}</span>
+                  <span>{{ f.label }}</span>
+                </div>
+                <span class="factor-score-chip" [class]="f.status">{{ f.score }}/{{ f.maxScore }}</span>
+              </div>
+              <div class="factor-live-val">{{ f.valueText }}</div>
+              <p>{{ f.detail }}</p>
             </div>
-            <p>{{ wfService.getFertilizerAdvisory().conditionAnalysis.rainRiskStatus }}</p>
+          }
+        </div>
+
+        <!-- Time Windows: Should Apply vs Should Avoid -->
+        <div class="time-windows-section">
+          <div class="tw-heading">
+            <span class="material-symbols-rounded">event_available</span>
+            <span>ช่วงไหนควรใส่ปุ๋ย / ช่วงไหนไม่น่าใส่ (AI Time Window Analysis)</span>
+          </div>
+          <div class="time-windows-grid">
+            @for (tw of fertAdv.timeWindows; track tw.windowLabel) {
+              <div class="tw-card" [class]="tw.status">
+                <div class="tw-top">
+                  <span class="tw-time">{{ tw.windowLabel }}</span>
+                  <span class="tw-badge" [class]="tw.status">{{ tw.statusLabel }}</span>
+                </div>
+                <div class="tw-period">{{ tw.periodTh }}</div>
+                <p class="tw-reason">{{ tw.reason }}</p>
+              </div>
+            }
           </div>
         </div>
 
         <div class="timing-recommend-bar">
           <span class="material-symbols-rounded">wb_sunny</span>
-          <span>จังหวะเวลาที่แนะนำ: <strong>{{ wfService.getFertilizerAdvisory().recommendedTiming }}</strong></span>
+          <span>คำแนะนำจังหวะเวลาล่าสุด: <strong>{{ fertAdv.recommendedTiming }}</strong></span>
         </div>
       </div>
 

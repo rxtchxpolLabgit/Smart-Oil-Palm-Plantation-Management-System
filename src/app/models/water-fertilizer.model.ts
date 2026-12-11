@@ -40,14 +40,37 @@ export interface IrrigationAdvisory {
   forecastRainImpact: string;
 }
 
+export interface FertilizerFactorCheck {
+  id: 'rain' | 'ph' | 'moisture' | 'weather';
+  label: string;
+  icon: string;
+  valueText: string;
+  status: 'good' | 'warn' | 'bad';
+  score: number;
+  maxScore: number;
+  detail: string;
+}
+
+export interface FertilizerTimeWindow {
+  windowLabel: string;
+  periodTh: string;
+  status: 'recommended' | 'caution' | 'avoid';
+  statusLabel: string;
+  reason: string;
+}
+
 export interface FertilizerAdvisory {
   canFertilize: boolean;
+  readinessScore: number;
+  verdictLevel: 'APPLY_NOW' | 'CAUTION' | 'DO_NOT_APPLY';
   statusText: string;
   conditionAnalysis: {
     soilMoistureStatus: string;
     soilPhStatus: string;
     rainRiskStatus: string;
   };
+  factors: FertilizerFactorCheck[];
+  timeWindows: FertilizerTimeWindow[];
   recommendationNote: string;
   recommendedTiming: string;
 }

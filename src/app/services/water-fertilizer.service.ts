@@ -6,6 +6,7 @@ import {
   FertilizerAdvisory 
 } from '../models/water-fertilizer.model';
 import { SensorSimulationService } from './sensor-simulation.service';
+import { WeatherService } from './weather.service';
 import { ToastService } from './toast.service';
 
 @Injectable({
@@ -20,6 +21,7 @@ export class WaterFertilizerService {
 
   constructor(
     private sensorSim: SensorSimulationService,
+    private weatherService: WeatherService,
     private toastService: ToastService
   ) {
     this.loadInitialLogs();
@@ -166,57 +168,210 @@ export class WaterFertilizerService {
     }
   }
 
-  // --- Dynamic Fertilizer Timing Advisory ---
-  // Note: Only advises on WHEN / readiness conditions (pH, moisture, rain risk), not formula/dosage
+  // --- Dynamic AI Fertilizer Timing Advisory ---
+  // Note: Only advises on WHEN / readiness conditions (rain, pH, moisture, weather), not formula/dosage
   public getFertilizerAdvisory(): FertilizerAdvisory {
     const sensors = this.sensorSim.sensors();
+    const weather = this.weatherService.weather();
+
     const moisture = sensors.find(s => s.type === 'soil_moisture')?.value ?? 48.5;
     const ph = sensors.find(s => s.type === 'soil_ph')?.value ?? 6.2;
     const rain = sensors.find(s => s.type === 'rainfall')?.value ?? 0.0;
-    const isRaining = rain > 2.0 || this.sensorSim.config().rainSimulationActive;
+    const temp = sensors.find(s => s.type === 'temperature')?.value ?? weather.temperature;
+    const humidity = sensors.find(s => s.type === 'humidity')?.value ?? weather.humidity;
 
-    const moistureOk = moisture >= 40 && moisture <= 68;
-    const phOk = ph >= 5.5 && ph <= 6.8;
-    const rainOk = !isRaining;
+    const rainSimActive = this.sensorSim.config().rainSimulationActive;
+    const rainProb = weather.popRain;
+    const heavyRain = rain > 5.0 || rainSimActive || rainProb >= 70;
+    const lightRain = !heavyRain && (rain > 1.0 || rainProb >= 40);
 
-    const canFertilize = moistureOk && phOk && rainOk;
+    // 1. Rain & Runoff Factor (max 35 pts)
+    let rainScore = 35;
+    let rainStatus: 'good' | 'warn' | 'bad' = 'good';
+    let rainRiskStatus = `ปริมาณฝน ${rain} mm (โอกาสเกิดฝน ${rainProb}%) — ไม่มีความเสี่ยงฝนชะล้างปุ๋ย`;
+    if (heavyRain) {
+      rainScore = 0;
+      rainStatus = 'bad';
+      rainRiskStatus = `ตรวจพบฝนตก/เสี่ยงฝนตกหนัก (${rain} mm, โอกาสฝน ${rainProb}%) น้ำฝนจะชะล้างปุ๋ยออกนอกทรงพุ่ม`;
+    } else if (lightRain) {
+      rainScore = 18;
+      rainStatus = 'warn';
+      rainRiskStatus = `มีฝนโปรยปรายหรือโอกาสฝนปานกลาง (${rainProb}%) ควรติดตามเรดาร์ฝนก่อนหว่านปุ๋ย`;
+    }
 
-    let soilMoistureStatus = moistureOk 
-      ? `ความชื้นดิน (${moisture}%) ดินหมาดเหมาะสม ช่วยให้ปุ๋ยละลายซึมสู่รากได้ดี` 
-      : moisture < 40 
-        ? `ดินแห้งเกินไป (${moisture}%) หากใส่ปุ๋ยเคมีอาจทำให้รากไหม้จากความเข้มข้นสารละลาย`
-        : `ดินแฉะเกินไป (${moisture}%) เสี่ยงต่อการชะล้างปุ๋ย`;
+    // 2. Soil pH Factor (max 25 pts)
+    let phScore = 25;
+    let phStatus: 'good' | 'warn' | 'bad' = 'good';
+    let soilPhStatus = `ค่า pH ${ph} อยู่ในช่วงเหมาะสม (5.5 - 6.5) รากปาล์มดูดซึมธาตุอาหารได้เต็มประสิทธิภาพ`;
+    if (ph < 5.0 || ph > 7.2) {
+      phScore = 0;
+      phStatus = 'bad';
+      soilPhStatus = ph < 5.0
+        ? `ค่า pH ${ph} เป็นกรดจัด ธาตุอาหารจะถูกตรึงในดิน ควรปรับสภาพดินก่อนใส่ปุ๋ย`
+        : `ค่า pH ${ph} เป็นด่างสูง ขัดขวางการดูดซึมจุลธาตุอาหาร`;
+    } else if (ph < 5.5 || ph > 6.5) {
+      phScore = 14;
+      phStatus = 'warn';
+      soilPhStatus = ph < 5.5
+        ? `ค่า pH ${ph} ค่อนข้างเป็นกรด (ต่ำกว่า 5.5) ประสิทธิภาพการดูดซึมปุ๋ยลดลงเล็กน้อย`
+        : `ค่า pH ${ph} ค่อนข้างสูง (เกิน 6.5) ควรติดตามค่าดินอย่างต่อเนื่อง`;
+    }
 
-    let soilPhStatus = phOk
-      ? `ค่า pH (${ph}) อยู่ในช่วงเหมาะสม (5.5 - 6.5) รากปาล์มสามารถดูดซึมธาตุอาหารได้เต็มประสิทธิภาพ`
-      : ph < 5.5
-        ? `ค่า pH (${ph}) มีสภาพเป็นกรดเกินไป ประสิทธิภาพการดูดซึมปุ๋ยจะลดลง ควรใส่โดโลไมท์ปรับปรุงดินก่อน`
-        : `ค่า pH (${ph}) สูงกว่าเกณฑ์ปกติ อาจขัดขวางการดูดซึมจุลธาตุอาหาร`;
+    // 3. Soil Moisture Factor (max 25 pts)
+    let moistureScore = 25;
+    let moistureStatus: 'good' | 'warn' | 'bad' = 'good';
+    let soilMoistureStatus = `ความชื้นดิน ${moisture}% ดินหมาดกำลังดี ช่วยให้ปุ๋ยละลายและซึมเข้าสู่เขตรากได้เหมาะสม`;
+    if (moisture < 38 || moisture > 76) {
+      moistureScore = 5;
+      moistureStatus = 'bad';
+      soilMoistureStatus = moisture < 38
+        ? `ดินแห้งเกินไป (${moisture}%) ปุ๋ยไม่ละลายและอาจทำให้รากปาล์มเกิดอาการเค็ม/ไหม้`
+        : `ดินแฉะอิ่มน้ำ (${moisture}%) เสี่ยงต่อการชะล้างปุ๋ยลงชั้นดินลึกและรากขาดออกซิเจน`;
+    } else if (moisture < 45 || moisture > 70) {
+      moistureScore = 15;
+      moistureStatus = 'warn';
+      soilMoistureStatus = moisture < 45
+        ? `ความชื้นดิน ${moisture}% ค่อนข้างต่ำ ควรให้น้ำเล็กน้อยก่อนหรือหลังใส่ปุ๋ย`
+        : `ความชื้นดิน ${moisture}% ค่อนข้างสูง ควรรอให้ดินหมาดลงเล็กน้อย`;
+    }
 
-    let rainRiskStatus = rainOk
-      ? 'ไม่มีฝนตกหนัก คาดการณ์ฝนต่ำ เหมาะสมในการหว่านปุ๋ย'
-      : 'ตรวจพบฝนตกหรือเสี่ยงฝนตกหนัก น้ำฝนจะชะล้างปุ๋ยออกนอกบริเวณทรงพุ่มสูญเปล่า';
+    // 4. Weather (Temp & Humidity) Factor (max 15 pts)
+    let weatherScore = 15;
+    let weatherStatus: 'good' | 'warn' | 'bad' = 'good';
+    let weatherDetail = `อุณหภูมิ ${temp}°C, ความชื้นอากาศ ${humidity}% — การระเหิดสูญเสียไนโตรเจนต่ำ`;
+    if (temp > 35.5 || humidity < 45) {
+      weatherScore = 4;
+      weatherStatus = 'bad';
+      weatherDetail = `อากาศร้อนจัด (${temp}°C) เสี่ยงปุ๋ยระเหิดสูญเสียสูง ไม่ควรหว่านช่วงแดดจัด`;
+    } else if (temp > 33.5) {
+      weatherScore = 9;
+      weatherStatus = 'warn';
+      weatherDetail = `อุณหภูมิค่อนข้างสูง (${temp}°C) แนะนำให้ใส่เฉพาะช่วงเช้าตรู่หรือช่วงเย็น`;
+    }
 
-    let statusText = canFertilize 
-      ? 'สภาพแวดล้อมพร้อมสำหรับการพิจารณาใส่ปุ๋ย' 
-      : 'ยังไม่ควรใส่ปุ๋ยในขณะนี้ (สภาพแวดล้อมไม่เอื้ออำนวย)';
+    let readinessScore = rainScore + phScore + moistureScore + weatherScore;
+    if (heavyRain && readinessScore > 38) {
+      readinessScore = 35;
+    }
 
-    let recommendationNote = canFertilize
-      ? 'สภาวะความชื้นในดินและค่า pH สมบูรณ์ต่อการดูดซึมธาตุอาหาร และไม่มีความเสี่ยงฝนตกหนักชะล้าง'
-      : 'แนะนำให้รอปรับปรุงสภาพดิน (pH หรือความชื้น) หรือรอให้ฝนทิ้งช่วงก่อนดำเนินการ';
+    const verdictLevel: 'APPLY_NOW' | 'CAUTION' | 'DO_NOT_APPLY' =
+      readinessScore >= 75 && !heavyRain
+        ? 'APPLY_NOW'
+        : readinessScore >= 50 && !heavyRain
+          ? 'CAUTION'
+          : 'DO_NOT_APPLY';
 
-    let recommendedTiming = canFertilize
-      ? 'ช่วงเช้า 07:00 - 10:00 น. ในวันที่แดดไม่จัดเกินไป'
-      : 'รอประเมินผลอีกครั้งหลังดินมีความชื้น 45-60% และ pH อยู่ระหว่าง 5.5 - 6.5';
+    const canFertilize = verdictLevel === 'APPLY_NOW';
+
+    const statusText =
+      verdictLevel === 'APPLY_NOW'
+        ? 'เหมาะสม — สามารถใส่ปุ๋ยได้'
+        : verdictLevel === 'CAUTION'
+          ? 'เฝ้าระวัง — ควรรอจังหวะที่เหมาะสมกว่า'
+          : 'ไม่แนะนำให้ใส่ปุ๋ยในขณะนี้';
+
+    const recommendationNote =
+      verdictLevel === 'APPLY_NOW'
+        ? 'AI ประเมินว่าปัจจัยฝน ค่า pH ความชื้นดิน และสภาพอากาศเอื้ออำนวยต่อการดูดซึมธาตุอาหารเต็มที่'
+        : verdictLevel === 'CAUTION'
+          ? 'มีบางปัจจัยยังไม่เหมาะสมเต็มที่ ควรปรับปรุงสภาพดินหรือรอช่วงอากาศ/ความชื้นที่สมดุลก่อน'
+          : 'ความเสี่ยงต่อการสูญเสียปุ๋ยสูง (ฝนชะล้าง / ดินไม่พร้อม) แนะนำให้เลื่อนกำหนดการใส่ปุ๋ยออกไปก่อน';
+
+    const recommendedTiming =
+      verdictLevel === 'APPLY_NOW'
+        ? 'ช่วงเช้า 06:00 - 09:30 น. หรือช่วงเย็น 16:00 - 18:00 น.'
+        : heavyRain
+          ? 'รอหลังฝนหยุดและดินระบายน้ำจนความชื้นอยู่ที่ 45 - 70%'
+          : 'รอปรับปรุงค่า pH (5.5 - 6.5) และความชื้นดิน (45 - 70%) ให้เข้าเกณฑ์ก่อน';
+
+    const timeWindows: FertilizerAdvisory['timeWindows'] = [
+      {
+        windowLabel: '06:00 - 09:30 น.',
+        periodTh: 'ช่วงเช้าตรู่ (แนะนำ)',
+        status: heavyRain || moisture < 38 || ph < 5.0 ? 'avoid' : 'recommended',
+        statusLabel: heavyRain || moisture < 38 || ph < 5.0 ? 'ไม่ควรใส่' : 'ช่วงที่ควรใส่',
+        reason: heavyRain
+          ? 'มีฝนตก/เสี่ยงฝนชะล้างสูง ควรเลื่อนออกไปก่อน'
+          : 'อุณหภูมิต่ำ แดดอ่อน ลมสงบ ลดการระเหิดและรากดูดซึมได้ดีที่สุด'
+      },
+      {
+        windowLabel: '10:30 - 15:30 น.',
+        periodTh: 'ช่วงสาย - บ่ายแดดจัด',
+        status: 'avoid',
+        statusLabel: 'ช่วงที่ไม่น่าใส่',
+        reason: `แดดจัดและอุณหภูมิสูง (ปัจจุบัน ${temp}°C) ปุ๋ยไนโตรเจนระเหิดสูญเสียง่ายและคนงานทำงานลำบาก`
+      },
+      {
+        windowLabel: '16:00 - 18:00 น.',
+        periodTh: 'ช่วงเย็นหลังแดดร่ม',
+        status: heavyRain ? 'avoid' : temp > 34 ? 'caution' : 'recommended',
+        statusLabel: heavyRain ? 'ไม่ควรใส่' : temp > 34 ? 'เฝ้าระวัง' : 'ช่วงที่ควรใส่',
+        reason: heavyRain
+          ? 'เสี่ยงฝนตกช่วงเย็น/ค่ำ ทำให้ปุ๋ยถูกชะล้าง'
+          : 'แสงแดดอ่อนลง ความชื้นอากาศเริ่มสูงขึ้น เหมาะสำหรับการหว่านปุ๋ยรอบเย็น'
+      },
+      {
+        windowLabel: 'ช่วงฝนตก / พายุเข้า',
+        periodTh: 'ฝนตก > 5 mm หรือโอกาสฝน ≥ 70%',
+        status: 'avoid',
+        statusLabel: 'ห้ามใส่ปุ๋ย',
+        reason: 'น้ำฝนจะชะล้างปุ๋ยไหลบ่าออกนอกแปลง สูญเสียต้นทุนโดยเปล่าประโยชน์'
+      }
+    ];
 
     return {
       canFertilize,
+      readinessScore,
+      verdictLevel,
       statusText,
       conditionAnalysis: {
         soilMoistureStatus,
         soilPhStatus,
         rainRiskStatus
       },
+      factors: [
+        {
+          id: 'rain',
+          label: 'ปริมาณฝน & โอกาสฝนตก',
+          icon: 'rainy',
+          valueText: `${rain} mm (${rainProb}%)`,
+          status: rainStatus,
+          score: rainScore,
+          maxScore: 35,
+          detail: rainRiskStatus
+        },
+        {
+          id: 'ph',
+          label: 'ค่าความเป็นกรด-ด่าง (pH)',
+          icon: 'science',
+          valueText: `${ph} pH`,
+          status: phStatus,
+          score: phScore,
+          maxScore: 25,
+          detail: soilPhStatus
+        },
+        {
+          id: 'moisture',
+          label: 'ความชื้นในดิน',
+          icon: 'water_drop',
+          valueText: `${moisture}%`,
+          status: moistureStatus,
+          score: moistureScore,
+          maxScore: 25,
+          detail: soilMoistureStatus
+        },
+        {
+          id: 'weather',
+          label: 'อุณหภูมิ & ความชื้นอากาศ',
+          icon: 'thermostat',
+          valueText: `${temp}°C / ${humidity}%`,
+          status: weatherStatus,
+          score: weatherScore,
+          maxScore: 15,
+          detail: weatherDetail
+        }
+      ],
+      timeWindows,
       recommendationNote,
       recommendedTiming
     };
