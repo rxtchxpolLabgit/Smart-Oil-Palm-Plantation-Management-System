@@ -51,6 +51,16 @@
             <span class="material-symbols-rounded">schedule</span>
             <span>ช่วงเวลาที่แนะนำ: <strong>{{ wfService.getIrrigationAdvisory().targetWindowTh }}</strong></span>
           </div>
+          <div class="advisory-window" style="margin-top: 8px;">
+            <span class="material-symbols-rounded">repeat</span>
+            <span>
+              จำนวนรอบที่ควรให้: <strong>{{ wfService.getIrrigationAdvisory().wateringPlan.roundsPerDayLabel }}</strong>
+              @if (wfService.getIrrigationAdvisory().wateringPlan.roundsPerDay > 0) {
+                &bull; ปริมาณน้ำที่แนะนำ: <strong>{{ wfService.getIrrigationAdvisory().wateringPlan.litersPerTreePerRound }} ลิตร/ต้น/รอบ</strong>
+                (รวมทั้งสวน {{ wfService.getIrrigationAdvisory().wateringPlan.totalLitersPerDay | number }} ลิตร/วัน)
+              }
+            </span>
+          </div>
         </div>
       </div>
 
@@ -211,6 +221,36 @@
                  [class.warn]="fertAdv.verdictLevel === 'CAUTION'"
                  [class.bad]="fertAdv.verdictLevel === 'DO_NOT_APPLY'">
             </div>
+          </div>
+        </div>
+
+        <!-- AI Dosage & Schedule Plan Strip -->
+        <div class="ai-dosage-plan-grid">
+          <div class="dp-card">
+            <div class="dp-label">
+              <span class="material-symbols-rounded">calendar_month</span>
+              <span>วันที่แนะนำให้ใส่ปุ๋ย</span>
+            </div>
+            <div class="dp-value">{{ fertAdv.schedulePlan.recommendedDateTh }}</div>
+            <div class="dp-sub">{{ fertAdv.recommendedTiming }}</div>
+          </div>
+
+          <div class="dp-card">
+            <div class="dp-label">
+              <span class="material-symbols-rounded">scale</span>
+              <span>ปริมาณที่ควรให้ (AI Estimate)</span>
+            </div>
+            <div class="dp-value">{{ fertAdv.schedulePlan.dosePerTreeKg }} กก./ต้น</div>
+            <div class="dp-sub">รวมทั้งสวน ~{{ fertAdv.schedulePlan.totalGardenKg | number }} กก. ({{ fertAdv.schedulePlan.doseNote }})</div>
+          </div>
+
+          <div class="dp-card">
+            <div class="dp-label">
+              <span class="material-symbols-rounded">repeat</span>
+              <span>จำนวนรอบการให้ต่อวัน</span>
+            </div>
+            <div class="dp-value">{{ fertAdv.schedulePlan.roundsPerDay }} รอบ/วัน</div>
+            <div class="dp-sub">{{ fertAdv.schedulePlan.roundsPerDayLabel }} (รอบละ ~{{ fertAdv.schedulePlan.dosePerRoundKg | number }} กก.)</div>
           </div>
         </div>
 

@@ -199,6 +199,78 @@
     </div>
   </div>
 
+  <!-- AI Fertilizer & Watering Schedule Notification Card -->
+  @let fertPlan = wfService.getFertilizerAdvisory();
+  @let waterPlan = wfService.getIrrigationAdvisory();
+  <div class="palm-card schedule-alert-card"
+       [class.ready]="fertPlan.verdictLevel === 'APPLY_NOW'"
+       [class.caution]="fertPlan.verdictLevel === 'CAUTION'"
+       [class.not-ready]="fertPlan.verdictLevel === 'DO_NOT_APPLY'">
+    <div class="schedule-alert-header">
+      <div class="sa-title-group">
+        <div class="sa-icon">
+          <span class="material-symbols-rounded">notifications_active</span>
+        </div>
+        <div>
+          <div class="sa-title-row">
+            <h3>แจ้งเตือนแผนการให้ปุ๋ยและน้ำอัจฉริยะ (AI Schedule &amp; Dosage)</h3>
+            <span class="sa-score-pill" [class]="fertPlan.verdictLevel">
+              ความพร้อม {{ fertPlan.readinessScore }}% &bull; {{ fertPlan.statusText }}
+            </span>
+          </div>
+          <p class="sa-sub">{{ fertPlan.schedulePlan.doseNote }}</p>
+        </div>
+      </div>
+      <a routerLink="/water-fertilizer" class="btn btn-outline btn-sm">
+        <span class="material-symbols-rounded">eco</span> จัดการน้ำและปุ๋ย
+      </a>
+    </div>
+
+    <div class="schedule-metrics-grid">
+      <div class="sm-box">
+        <div class="sm-label">
+          <span class="material-symbols-rounded">calendar_month</span>
+          <span>วันที่ควรใส่ปุ๋ย</span>
+        </div>
+        <div class="sm-value">{{ fertPlan.schedulePlan.recommendedDateTh }}</div>
+        <div class="sm-hint">{{ fertPlan.recommendedTiming }}</div>
+      </div>
+
+      <div class="sm-box">
+        <div class="sm-label">
+          <span class="material-symbols-rounded">scale</span>
+          <span>ปริมาณปุ๋ยที่ควรให้</span>
+        </div>
+        <div class="sm-value">{{ fertPlan.schedulePlan.dosePerTreeKg }} กก./ต้น</div>
+        <div class="sm-hint">รวมทั้งสวน ~{{ fertPlan.schedulePlan.totalGardenKg | number }} กก. ({{ fertPlan.schedulePlan.dosePerRoundKg | number }} กก./รอบ)</div>
+      </div>
+
+      <div class="sm-box">
+        <div class="sm-label">
+          <span class="material-symbols-rounded">repeat</span>
+          <span>จำนวนรอบใส่ปุ๋ย/วัน</span>
+        </div>
+        <div class="sm-value">{{ fertPlan.schedulePlan.roundsPerDay }} รอบ/วัน</div>
+        <div class="sm-hint">{{ fertPlan.schedulePlan.roundsPerDayLabel }}</div>
+      </div>
+
+      <div class="sm-box water">
+        <div class="sm-label">
+          <span class="material-symbols-rounded">water_drop</span>
+          <span>รอบให้น้ำ &amp; ปริมาณน้ำ/วัน</span>
+        </div>
+        <div class="sm-value">{{ waterPlan.wateringPlan.roundsPerDay }} รอบ/วัน</div>
+        <div class="sm-hint">
+          @if (waterPlan.wateringPlan.roundsPerDay > 0) {
+            {{ waterPlan.wateringPlan.litersPerTreePerRound }} ลิตร/ต้น/รอบ (รวม {{ waterPlan.wateringPlan.totalLitersPerDay | number }} ลิตร/วัน)
+          } @else {
+            {{ waterPlan.wateringPlan.nextWaterDateTh }}
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Interactive Charts Section (4 Charts) -->
   <div class="charts-section-title">
     <div class="title-left">

@@ -20,6 +20,7 @@ import { FinanceService } from '../../services/finance.service';
 import { WeatherService } from '../../services/weather.service';
 import { AiPredictionService } from '../../services/ai-prediction.service';
 import { ActivityService } from '../../services/activity.service';
+import { WaterFertilizerService } from '../../services/water-fertilizer.service';
 
 Chart.register(...registerables);
 
@@ -38,6 +39,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   public weatherService = inject(WeatherService);
   public aiService = inject(AiPredictionService);
   public actService = inject(ActivityService);
+  public wfService = inject(WaterFertilizerService);
 
   @ViewChild('moistureChartRef') moistureCanvas!: ElementRef<HTMLCanvasElement>;
   @ViewChild('tempHumChartRef') tempHumCanvas!: ElementRef<HTMLCanvasElement>;

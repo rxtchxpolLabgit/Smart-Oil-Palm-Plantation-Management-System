@@ -7,6 +7,7 @@ import {
 } from '../models/water-fertilizer.model';
 import { SensorSimulationService } from './sensor-simulation.service';
 import { WeatherService } from './weather.service';
+import { FarmService } from './farm.service';
 import { ToastService } from './toast.service';
 
 @Injectable({
@@ -22,6 +23,7 @@ export class WaterFertilizerService {
   constructor(
     private sensorSim: SensorSimulationService,
     private weatherService: WeatherService,
+    private farmService: FarmService,
     private toastService: ToastService
   ) {
     this.loadInitialLogs();
@@ -128,12 +130,20 @@ export class WaterFertilizerService {
     }
   }
 
+  private formatThaiDateOffset(offsetDays: number): string {
+    const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return `${d.getDate()} ${thaiMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
+  }
+
   // --- Dynamic Irrigation Advisory ---
   public getIrrigationAdvisory(): IrrigationAdvisory {
     const sensors = this.sensorSim.sensors();
     const moisture = sensors.find(s => s.type === 'soil_moisture')?.value ?? 48.5;
     const rain = sensors.find(s => s.type === 'rainfall')?.value ?? 0.0;
     const isRaining = rain > 1.0 || this.sensorSim.config().rainSimulationActive;
+    const totalTrees = this.farmService.totalTrees() || 1840;
 
     if (isRaining || moisture > 72) {
       return {
@@ -143,9 +153,18 @@ export class WaterFertilizerService {
         targetWindowTh: 'ไม่แนะนำให้เปิดน้ำในระยะ 48 ชั่วโมงนี้ รอให้ดินระบายน้ำตามธรรมชาติ',
         urgency: 'high',
         moistureTrend: 'ความชื้นสะสมสูง ดินอิ่มน้ำ',
-        forecastRainImpact: 'กลุ่มฝนยังคงตกต่อเนื่องในพื้นที่'
+        forecastRainImpact: 'กลุ่มฝนยังคงตกต่อเนื่องในพื้นที่',
+        wateringPlan: {
+          roundsPerDay: 0,
+          roundsPerDayLabel: 'งดให้น้ำ (0 รอบ/วัน)',
+          litersPerTreePerRound: 0,
+          totalLitersPerDay: 0,
+          nextWaterDateTh: `ประเมินใหม่ ${this.formatThaiDateOffset(2)}`
+        }
       };
     } else if (moisture < 42) {
+      const litersPerTree = 120;
+      const rounds = 2;
       return {
         recommendation: 'DO_WATER',
         title: 'ควรพิจารณาให้น้ำในแปลง',
@@ -153,17 +172,33 @@ export class WaterFertilizerService {
         targetWindowTh: 'แนะนำช่วงเช้าตรู่ 06:00 - 08:30 น. (ลดการระเหยของน้ำ) หรือช่วงเย็น 16:30 - 18:00 น.',
         urgency: 'high',
         moistureTrend: 'แนวโน้มลดลงต่อเนื่อง อัตราการคายน้ำสูง',
-        forecastRainImpact: 'ไม่มีแนวโน้มฝนตกหนักชดเชยใน 6 ชม. ข้างหน้า'
+        forecastRainImpact: 'ไม่มีแนวโน้มฝนตกหนักชดเชยใน 6 ชม. ข้างหน้า',
+        wateringPlan: {
+          roundsPerDay: rounds,
+          roundsPerDayLabel: '2 รอบ/วัน (เช้า 06:00 น. + เย็น 16:30 น.)',
+          litersPerTreePerRound: litersPerTree,
+          totalLitersPerDay: totalTrees * litersPerTree * rounds,
+          nextWaterDateTh: `วันนี้ (${this.formatThaiDateOffset(0)}) — เร่งด่วน`
+        }
       };
     } else {
+      const litersPerTree = 90;
+      const rounds = 1;
       return {
         recommendation: 'OPTIMAL_WAIT',
         title: 'ความชื้นในดินอยู่ในเกณฑ์สมดุล',
         message: 'ระดับความชื้น ' + moisture + '% อยู่ในเกณฑ์เหมาะสมต่อการดูดซึมอาหารของรากปาล์มน้ำมัน',
-        targetWindowTh: 'ยังไม่ต้องเปิดระบบน้ำ เฝ้าระวังรอบต่อไปในอีก 24 ชั่วโมง',
+        targetWindowTh: 'ยังไม่ต้องเปิดระบบน้ำ หรือให้น้ำเสริมเบา ๆ รอบเช้า',
         urgency: 'low',
         moistureTrend: 'ความชื้นทรงตัวสม่ำเสมอ',
-        forecastRainImpact: 'สภาพอากาศเอื้ออำนวย'
+        forecastRainImpact: 'สภาพอากาศเอื้ออำนวย',
+        wateringPlan: {
+          roundsPerDay: rounds,
+          roundsPerDayLabel: '1 รอบ/วัน (ช่วงเช้า 06:30 - 08:00 น.)',
+          litersPerTreePerRound: litersPerTree,
+          totalLitersPerDay: totalTrees * litersPerTree * rounds,
+          nextWaterDateTh: `วันนี้ (${this.formatThaiDateOffset(0)}) — รอบปกติ`
+        }
       };
     }
   }
@@ -319,6 +354,43 @@ export class WaterFertilizerService {
       }
     ];
 
+    const totalTrees = this.farmService.totalTrees() || 1840;
+    const totalAreaRai = this.farmService.totalAreaRai() || 83.5;
+
+    // AI Dosage & Schedule Plan (Simulated Estimate based on tree count & soil readiness)
+    const dosePerTreeKg = verdictLevel === 'APPLY_NOW' ? 1.5 : 1.2;
+    const totalGardenKg = Math.round(totalTrees * dosePerTreeKg);
+
+    let roundsPerDay = 1;
+    let roundsPerDayLabel = '1 รอบ/วัน (ช่วงเช้า 06:00 - 09:30 น.)';
+    if (verdictLevel === 'DO_NOT_APPLY') {
+      roundsPerDay = 0;
+      roundsPerDayLabel = 'งดใส่ปุ๋ยวันนี้ (0 รอบ/วัน)';
+    } else if (temp > 32.5 || totalGardenKg >= 2400) {
+      roundsPerDay = 2;
+      roundsPerDayLabel = '2 รอบ/วัน (เช้า 06:00-09:00 น. + เย็น 16:00-18:00 น.)';
+    }
+
+    const dosePerRoundKg = roundsPerDay > 0 ? Math.round(totalGardenKg / roundsPerDay) : totalGardenKg;
+    const daysUntilNext = verdictLevel === 'APPLY_NOW' ? 0 : verdictLevel === 'CAUTION' ? 1 : (heavyRain ? 2 : 3);
+    const recommendedDateTh =
+      daysUntilNext === 0
+        ? `วันนี้ (${this.formatThaiDateOffset(0)})`
+        : daysUntilNext === 1
+          ? `พรุ่งนี้ (${this.formatThaiDateOffset(1)})`
+          : `เลื่อนไปวันที่ ${this.formatThaiDateOffset(daysUntilNext)}`;
+
+    const schedulePlan = {
+      recommendedDateTh,
+      daysUntilNext,
+      roundsPerDay,
+      roundsPerDayLabel,
+      dosePerTreeKg,
+      totalGardenKg,
+      dosePerRoundKg,
+      doseNote: `ประเมินจากปาล์ม ${totalTrees.toLocaleString()} ต้น (${totalAreaRai} ไร่) • AI จำลองเกณฑ์เบื้องต้น`
+    };
+
     return {
       canFertilize,
       readinessScore,
@@ -372,6 +444,7 @@ export class WaterFertilizerService {
         }
       ],
       timeWindows,
+      schedulePlan,
       recommendationNote,
       recommendedTiming
     };

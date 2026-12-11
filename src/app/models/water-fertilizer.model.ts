@@ -30,6 +30,14 @@ export interface FertilizerRecord {
   createdAt: string;
 }
 
+export interface WateringSchedulePlan {
+  roundsPerDay: number;
+  roundsPerDayLabel: string;
+  litersPerTreePerRound: number;
+  totalLitersPerDay: number;
+  nextWaterDateTh: string;
+}
+
 export interface IrrigationAdvisory {
   recommendation: 'DO_WATER' | 'OPTIMAL_WAIT' | 'DO_NOT_WATER' | 'WATERLOGGED_RISK';
   title: string;
@@ -38,6 +46,7 @@ export interface IrrigationAdvisory {
   urgency: 'low' | 'medium' | 'high';
   moistureTrend: string;
   forecastRainImpact: string;
+  wateringPlan: WateringSchedulePlan;
 }
 
 export interface FertilizerFactorCheck {
@@ -59,6 +68,17 @@ export interface FertilizerTimeWindow {
   reason: string;
 }
 
+export interface FertilizerSchedulePlan {
+  recommendedDateTh: string;
+  daysUntilNext: number;
+  roundsPerDay: number;
+  roundsPerDayLabel: string;
+  dosePerTreeKg: number;
+  totalGardenKg: number;
+  dosePerRoundKg: number;
+  doseNote: string;
+}
+
 export interface FertilizerAdvisory {
   canFertilize: boolean;
   readinessScore: number;
@@ -71,6 +91,7 @@ export interface FertilizerAdvisory {
   };
   factors: FertilizerFactorCheck[];
   timeWindows: FertilizerTimeWindow[];
+  schedulePlan: FertilizerSchedulePlan;
   recommendationNote: string;
   recommendedTiming: string;
 }
