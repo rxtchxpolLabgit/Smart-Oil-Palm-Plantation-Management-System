@@ -11,6 +11,9 @@
       </div>
       <div class="brand-sub">Oil Palm IoT & AI System</div>
     </div>
+    <button type="button" class="sidebar-close-btn" (click)="layoutService.closeSidebar()" title="ซ่อนแถบเมนู">
+      <span class="material-symbols-rounded">chevron_left</span>
+    </button>
   </div>
 
   <!-- System Mode Status Indicator -->
@@ -31,7 +34,7 @@
     <ul class="nav-list">
       @for (item of navItems; track item.path) {
         <li class="nav-item">
-          <a [routerLink]="item.path" routerLinkActive="active" class="nav-link">
+          <a [routerLink]="item.path" routerLinkActive="active" class="nav-link" (click)="onNavItemClick()">
             <div class="link-icon-box">
               <span class="material-symbols-rounded">{{ item.icon }}</span>
             </div>
@@ -43,7 +46,7 @@
               <span class="badge badge-warning act-badge">{{ actService.pendingCount() }}</span>
             }
             @if (item.path === '/iot-monitoring') {
-              <span class="badge badge-sim sim-tiny">5 เซนเซอร์</span>
+              <span class="badge badge-sim sim-tiny">{{ sensorSim.sensors().length }} เซนเซอร์</span>
             }
           </a>
         </li>

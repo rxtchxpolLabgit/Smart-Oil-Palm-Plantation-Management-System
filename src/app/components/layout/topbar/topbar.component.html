@@ -1,6 +1,16 @@
 <header class="topbar-wrapper">
   <!-- Left info area -->
   <div class="topbar-left">
+    <button
+      type="button"
+      class="menu-toggle-btn"
+      (click)="layoutService.toggleSidebar()"
+      [title]="layoutService.sidebarOpen() ? 'ซ่อนแถบเมนู' : 'เปิดแถบเมนู'">
+      <span class="material-symbols-rounded">
+        {{ layoutService.sidebarOpen() ? 'menu_open' : 'menu' }}
+      </span>
+    </button>
+
     <div class="location-chip">
       <span class="material-symbols-rounded loc-icon">location_on</span>
       <span class="loc-text">สวนปาล์มน้ำมัน สุราษฎร์ธานี - กระบี่ (3 แปลง)</span>

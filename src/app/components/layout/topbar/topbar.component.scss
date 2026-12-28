@@ -11,6 +11,41 @@
   top: 0;
   z-index: 90;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: margin-left 0.25s ease;
+
+  @media (max-width: 1024px) {
+    margin-left: 0;
+    padding: 0 16px;
+  }
+}
+
+:host-context(.sidebar-collapsed) .topbar-wrapper {
+  margin-left: 0;
+}
+
+.menu-toggle-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+
+  span {
+    font-size: 22px;
+  }
+
+  &:hover {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: var(--emerald-700);
+  }
 }
 
 .topbar-left {

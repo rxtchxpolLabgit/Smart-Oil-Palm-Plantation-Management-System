@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SensorSimulationService } from '../../../services/sensor-simulation.service';
 import { NotificationService } from '../../../services/notification.service';
 import { ActivityService } from '../../../services/activity.service';
+import { LayoutService } from '../../../services/layout.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -15,6 +16,13 @@ export class SidebarComponent {
   public sensorSim = inject(SensorSimulationService);
   public notifService = inject(NotificationService);
   public actService = inject(ActivityService);
+  public layoutService = inject(LayoutService);
+
+  onNavItemClick() {
+    if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
+      this.layoutService.closeSidebar();
+    }
+  }
 
   public navItems = [
     { path: '/dashboard', label: 'ภาพรวมสวน', labelEn: 'Dashboard', icon: 'dashboard' },

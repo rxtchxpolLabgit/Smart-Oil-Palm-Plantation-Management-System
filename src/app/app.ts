@@ -4,6 +4,7 @@ import { SidebarComponent } from './components/layout/sidebar/sidebar.component'
 import { TopbarComponent } from './components/layout/topbar/topbar.component';
 import { ToastContainerComponent } from './components/layout/toast-container/toast-container.component';
 import { AuthService } from './services/auth.service';
+import { LayoutService } from './services/layout.service';
 
 @Component({
   selector: 'app-root',
@@ -14,4 +15,5 @@ import { AuthService } from './services/auth.service';
 })
 export class App {
   public authService = inject(AuthService);
+  public layoutService = inject(LayoutService);
 }

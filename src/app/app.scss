@@ -19,9 +19,28 @@
   margin-left: var(--sidebar-width);
   background: transparent;
   min-height: calc(100vh - var(--topbar-height));
-  transition: margin var(--transition-base);
+  transition: margin-left 0.25s ease;
 
   @media (max-width: 1024px) {
     margin-left: 0;
+  }
+}
+
+.smart-palm-layout.sidebar-collapsed {
+  .page-body-container {
+    margin-left: 0;
+  }
+}
+
+.sidebar-mobile-backdrop {
+  display: none;
+
+  @media (max-width: 1024px) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(2px);
+    z-index: 95;
   }
 }

@@ -1,7 +1,12 @@
 @if (authService.isAuthenticated()) {
-  <div class="smart-palm-layout">
+  <div class="smart-palm-layout" [class.sidebar-collapsed]="!layoutService.sidebarOpen()">
     <!-- Left Sidebar Navigation -->
     <app-sidebar></app-sidebar>
+
+    <!-- Mobile Backdrop -->
+    @if (layoutService.sidebarOpen()) {
+      <div class="sidebar-mobile-backdrop" (click)="layoutService.closeSidebar()"></div>
+    }
 
     <!-- Main View Area -->
     <div class="main-content-layout">

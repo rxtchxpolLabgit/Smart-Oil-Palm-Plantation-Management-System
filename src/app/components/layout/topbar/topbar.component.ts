@@ -6,6 +6,7 @@ import { NotificationService } from '../../../services/notification.service';
 import { WeatherService } from '../../../services/weather.service';
 import { ToastService } from '../../../services/toast.service';
 import { AuthService } from '../../../services/auth.service';
+import { LayoutService } from '../../../services/layout.service';
 
 @Component({
   selector: 'app-topbar',
@@ -20,6 +21,7 @@ export class TopbarComponent implements OnInit, OnDestroy {
   public weatherService = inject(WeatherService);
   public toastService = inject(ToastService);
   public authService = inject(AuthService);
+  public layoutService = inject(LayoutService);
 
   public currentTime = signal(new Date());
   public showNotificationDrawer = signal(false);
