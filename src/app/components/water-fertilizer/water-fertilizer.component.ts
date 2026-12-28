@@ -229,4 +229,47 @@ export class WaterFertilizerComponent {
       this.wfService.deleteFertilizerRecord(id);
     }
   }
+
+  // --- Manual Soil Test Input (Test Kit / Low-Cost Mode) & Guide ---
+  public showSoilTestModal = signal(false);
+  public soilTestForm = {
+    soilMoisture: 48.5,
+    soilPh: 6.2,
+    soilN: 42,
+    soilP: 28,
+    soilK: 115
+  };
+
+  openSoilTestModal() {
+    const sensors = this.sensorSim.sensors();
+    this.soilTestForm = {
+      soilMoisture: sensors.find(s => s.type === 'soil_moisture')?.value ?? 48.5,
+      soilPh: sensors.find(s => s.type === 'soil_ph')?.value ?? 6.2,
+      soilN: sensors.find(s => s.type === 'soil_n')?.value ?? 42,
+      soilP: sensors.find(s => s.type === 'soil_p')?.value ?? 28,
+      soilK: sensors.find(s => s.type === 'soil_k')?.value ?? 115
+    };
+    this.showSoilTestModal.set(true);
+  }
+
+  closeSoilTestModal() {
+    this.showSoilTestModal.set(false);
+  }
+
+  applyManualSoilTest() {
+    this.sensorSim.setManualOverride({
+      soilMoisture: Number(this.soilTestForm.soilMoisture),
+      soilPh: Number(this.soilTestForm.soilPh),
+      soilN: Number(this.soilTestForm.soilN),
+      soilP: Number(this.soilTestForm.soilP),
+      soilK: Number(this.soilTestForm.soilK)
+    });
+    this.toastService.success('นำค่าตรวจดินไปวิเคราะห์แล้ว', 'AI คำนวณความพร้อมใส่ปุ๋ยและจุดคุ้มทุนจากค่าที่คุณกรอกเรียบร้อย');
+    this.closeSoilTestModal();
+  }
+
+  resetToAutoSimulation() {
+    this.sensorSim.clearManualOverride();
+    this.closeSoilTestModal();
+  }
 }

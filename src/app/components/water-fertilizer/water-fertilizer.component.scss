@@ -539,6 +539,217 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 
+@media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.header-right-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+
+  @media (max-width: 900px) {
+    align-items: flex-start;
+  }
+
+  .mode-and-test-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .water-mode-pill {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border-light);
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #64748b;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      span.material-symbols-rounded { font-size: 16px; }
+
+      &.active {
+        background: #ffffff;
+        color: #047857;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      }
+    }
+  }
+}
+
+.npk-roi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+  margin-bottom: 14px;
+
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+  }
+
+  .npk-panel, .roi-panel {
+    background: #f8fafc;
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  .npk-header, .roi-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+    color: #0f172a;
+
+    > div {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    span.material-symbols-rounded {
+      font-size: 19px;
+      color: var(--emerald-600);
+    }
+  }
+
+  .npk-badges-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+
+    .npk-chip {
+      background: #ffffff;
+      border: 1px solid #d1fae5;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      span { font-size: 0.72rem; color: #64748b; }
+      strong { font-size: 1rem; color: #047857; }
+      small { font-size: 0.68rem; font-weight: 500; color: #64748b; }
+    }
+  }
+
+  .npk-status-note, .roi-verdict {
+    margin: 0;
+    font-size: 0.78rem;
+    color: #475569;
+  }
+
+  .roi-badge {
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border: 1px solid #a7f3d0;
+  }
+
+  .roi-inputs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: #334155;
+    margin-bottom: 10px;
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 78px;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 700;
+    }
+  }
+
+  .roi-numbers-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    color: #475569;
+    margin-bottom: 8px;
+
+    strong { display: block; font-size: 0.92rem; color: #0f172a; }
+    .text-emerald { color: #059669; }
+  }
+}
+
+.soil-test-modal {
+  max-width: 600px;
+}
+
+.soil-guide-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+
+  .guide-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #047857;
+    font-size: 0.88rem;
+    margin-bottom: 8px;
+
+    span { font-size: 20px; }
+  }
+
+  .guide-steps {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: #334155;
+
+    li { margin-bottom: 4px; }
+  }
+}
+
+.form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
   }

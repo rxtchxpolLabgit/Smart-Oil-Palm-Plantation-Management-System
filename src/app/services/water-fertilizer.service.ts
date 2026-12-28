@@ -8,6 +8,7 @@ import {
 import { SensorSimulationService } from './sensor-simulation.service';
 import { WeatherService } from './weather.service';
 import { FarmService } from './farm.service';
+import { ProductionService } from './production.service';
 import { ToastService } from './toast.service';
 
 @Injectable({
@@ -20,13 +21,40 @@ export class WaterFertilizerService {
   private fertilizerLogsSignal = signal<FertilizerRecord[]>([]);
   public readonly fertilizerLogs = this.fertilizerLogsSignal.asReadonly();
 
+  // Rain-fed vs Irrigated Farm Mode (Default: rain_fed per farmer survey insight)
+  public readonly farmWaterMode = signal<'rain_fed' | 'irrigated'>(this.loadWaterMode());
+  public readonly fertilizerCostPerKg = signal<number>(18.5);
+
   constructor(
     private sensorSim: SensorSimulationService,
     private weatherService: WeatherService,
     private farmService: FarmService,
+    private productionService: ProductionService,
     private toastService: ToastService
   ) {
     this.loadInitialLogs();
+  }
+
+  private loadWaterMode(): 'rain_fed' | 'irrigated' {
+    const saved = localStorage.getItem('smart_palm_water_mode');
+    return saved === 'irrigated' ? 'irrigated' : 'rain_fed';
+  }
+
+  public setFarmWaterMode(mode: 'rain_fed' | 'irrigated') {
+    this.farmWaterMode.set(mode);
+    localStorage.setItem('smart_palm_water_mode', mode);
+    this.toastService.info(
+      mode === 'rain_fed' ? 'เปิดโหมดสวนอาศัยน้ำฝน' : 'เปิดโหมดมีระบบให้น้ำ',
+      mode === 'rain_fed'
+        ? 'AI จะเน้นการรักษาความชื้นแบบประหยัดงบและจังหวะใส่ปุ๋ยรับฝน'
+        : 'AI จะคำนวณรอบเปิดสปริงเกอร์และปริมาณน้ำต่อต้นให้อัตโนมัติ'
+    );
+  }
+
+  public setFertilizerCostPerKg(cost: number) {
+    if (cost > 0) {
+      this.fertilizerCostPerKg.set(Number(cost.toFixed(2)));
+    }
   }
 
   private loadInitialLogs() {
@@ -144,6 +172,62 @@ export class WaterFertilizerService {
     const rain = sensors.find(s => s.type === 'rainfall')?.value ?? 0.0;
     const isRaining = rain > 1.0 || this.sensorSim.config().rainSimulationActive;
     const totalTrees = this.farmService.totalTrees() || 1840;
+    const isRainFed = this.farmWaterMode() === 'rain_fed';
+
+    if (isRainFed) {
+      if (isRaining || moisture > 72) {
+        return {
+          recommendation: 'WATERLOGGED_RISK',
+          title: 'โหมดอาศัยน้ำฝน: ความชื้นสูง / มีฝนตกในพื้นที่',
+          message: `ความชื้นในดิน ${moisture}% (อาศัยน้ำฝน) ควรเปิดทางระบายน้ำในร่องสวนหากมีน้ำขัง และงดการใส่ปุ๋ยชั่วคราว`,
+          targetWindowTh: 'ไม่ต้องให้น้ำเพิ่ม — ตรวจสอบการระบายน้ำบริเวณโคนต้น',
+          urgency: 'low',
+          moistureTrend: 'ได้รับน้ำฝนเพียงพอแล้ว',
+          forecastRainImpact: 'มีน้ำฝนเติมความชื้นในชั้นดิน',
+          wateringPlan: {
+            roundsPerDay: 0,
+            roundsPerDayLabel: 'สวนอาศัยน้ำฝน (0 รอบเปิดปั๊ม)',
+            litersPerTreePerRound: 0,
+            totalLitersPerDay: 0,
+            nextWaterDateTh: 'อาศัยน้ำฝนธรรมชาติ'
+          }
+        };
+      } else if (moisture < 42) {
+        return {
+          recommendation: 'DO_WATER',
+          title: 'โหมดอาศัยน้ำฝน: ดินเริ่มแห้ง ควรคลุมโคนรักษาความชื้น',
+          message: `ความชื้นลดลงเหลือ ${moisture}% สำหรับสวนที่ไม่มีระบบน้ำ แนะนำนำทางใบปาล์มหรือทะลายเปล่าคลุมโคน (Mulching) เพื่อลดการระเหยน้ำ 30-40%`,
+          targetWindowTh: 'คลุมโคนรักษาความชื้นทันที และรอจังหวะฝนโปรยเพื่อบำรุงปุ๋ย',
+          urgency: 'high',
+          moistureTrend: 'ดินแห้ง — ควรคลุมโคนลดการคายน้ำ',
+          forecastRainImpact: 'รอฝนหรือกักเก็บความชื้นหน้าดิน',
+          wateringPlan: {
+            roundsPerDay: 0,
+            roundsPerDayLabel: 'คลุมโคนรักษาความชื้น (ไม่ใช้ระบบน้ำ)',
+            litersPerTreePerRound: 0,
+            totalLitersPerDay: 0,
+            nextWaterDateTh: 'แนะนำคลุมโคนวันนี้'
+          }
+        };
+      } else {
+        return {
+          recommendation: 'OPTIMAL_WAIT',
+          title: 'โหมดอาศัยน้ำฝน: ความชื้นดินสมดุลตามธรรมชาติ',
+          message: `ระดับความชื้น ${moisture}% เพียงพอต่อการเจริญเติบโตและการดูดซึมธาตุอาหารโดยไม่ต้องเสียค่าสูบน้ำ`,
+          targetWindowTh: 'รักษาสภาพหน้าดินและเตรียมพร้อมหว่านปุ๋ยเมื่อค่า pH และฝนเอื้ออำนวย',
+          urgency: 'low',
+          moistureTrend: 'ความชื้นธรรมชาติสมดุล',
+          forecastRainImpact: 'เหมาะสำหรับเก็บกักความชื้นในแปลง',
+          wateringPlan: {
+            roundsPerDay: 0,
+            roundsPerDayLabel: 'สวนอาศัยน้ำฝน (สมดุล ไม่ต้องเปิดน้ำ)',
+            litersPerTreePerRound: 0,
+            totalLitersPerDay: 0,
+            nextWaterDateTh: 'ติดตามทุก 24 ชม.'
+          }
+        };
+      }
+    }
 
     if (isRaining || moisture > 72) {
       return {
@@ -356,17 +440,33 @@ export class WaterFertilizerService {
 
     const totalTrees = this.farmService.totalTrees() || 1840;
     const totalAreaRai = this.farmService.totalAreaRai() || 83.5;
+    const isRainFed = this.farmWaterMode() === 'rain_fed';
+
+    const soilN = sensors.find(s => s.type === 'soil_n')?.value ?? 42;
+    const soilP = sensors.find(s => s.type === 'soil_p')?.value ?? 28;
+    const soilK = sensors.find(s => s.type === 'soil_k')?.value ?? 115;
+
+    let npkStatusTh = 'ธาตุอาหารหลัก N-P-K อยู่ในเกณฑ์สมดุล';
+    if (soilN < 30 || soilP < 20 || soilK < 80) {
+      const lowParts: string[] = [];
+      if (soilN < 30) lowParts.push('N ต่ำ');
+      if (soilP < 20) lowParts.push('P ต่ำ');
+      if (soilK < 80) lowParts.push('K ต่ำ');
+      npkStatusTh = `ตรวจพบธาตุอาหารต่ำ (${lowParts.join(', ')}) ควรวางแผนบำรุงในรอบถัดไป`;
+    }
 
     // AI Dosage & Schedule Plan (Simulated Estimate based on tree count & soil readiness)
     const dosePerTreeKg = verdictLevel === 'APPLY_NOW' ? 1.5 : 1.2;
     const totalGardenKg = Math.round(totalTrees * dosePerTreeKg);
 
     let roundsPerDay = 1;
-    let roundsPerDayLabel = '1 รอบ/วัน (ช่วงเช้า 06:00 - 09:30 น.)';
+    let roundsPerDayLabel = isRainFed
+      ? '1 รอบ/วัน (หว่านช่วงเช้า/ก่อนฝนโปรย)'
+      : '1 รอบ/วัน (ช่วงเช้า 06:00 - 09:30 น.)';
     if (verdictLevel === 'DO_NOT_APPLY') {
       roundsPerDay = 0;
       roundsPerDayLabel = 'งดใส่ปุ๋ยวันนี้ (0 รอบ/วัน)';
-    } else if (temp > 32.5 || totalGardenKg >= 2400) {
+    } else if (!isRainFed && (temp > 32.5 || totalGardenKg >= 2400)) {
       roundsPerDay = 2;
       roundsPerDayLabel = '2 รอบ/วัน (เช้า 06:00-09:00 น. + เย็น 16:00-18:00 น.)';
     }
@@ -388,7 +488,35 @@ export class WaterFertilizerService {
       dosePerTreeKg,
       totalGardenKg,
       dosePerRoundKg,
-      doseNote: `ประเมินจากปาล์ม ${totalTrees.toLocaleString()} ต้น (${totalAreaRai} ไร่) • AI จำลองเกณฑ์เบื้องต้น`
+      doseNote: `ประเมินจากปาล์ม ${totalTrees.toLocaleString()} ต้น (${totalAreaRai} ไร่) • ${isRainFed ? 'โหมดอาศัยน้ำฝน' : 'โหมดมีระบบน้ำ'}`
+    };
+
+    // Fertilizer Break-Even & ROI Analysis vs Current Palm Price
+    const palmPricePerKg = this.productionService.referencePalmPrice();
+    const fertCostPerKg = this.fertilizerCostPerKg();
+    const totalFertilizerCostBaht = Math.round(totalGardenKg * fertCostPerKg);
+    // Simulated expected FFB yield boost (~6.5 kg extra FFB/tree/cycle when applied at optimal readiness)
+    const yieldBoostPerTree = verdictLevel === 'APPLY_NOW' ? 7.0 : verdictLevel === 'CAUTION' ? 5.2 : 3.0;
+    const expectedYieldGainKg = Math.round(totalTrees * yieldBoostPerTree);
+    const expectedRevenueGainBaht = Math.round(expectedYieldGainKg * palmPricePerKg);
+    const breakEvenKgNeeded = palmPricePerKg > 0 ? Math.ceil(totalFertilizerCostBaht / palmPricePerKg) : 0;
+    const netProfitGainBaht = expectedRevenueGainBaht - totalFertilizerCostBaht;
+    const roiPercent = totalFertilizerCostBaht > 0
+      ? Number((((expectedRevenueGainBaht - totalFertilizerCostBaht) / totalFertilizerCostBaht) * 100).toFixed(1))
+      : 0;
+
+    const roiAnalysis = {
+      palmPricePerKg,
+      fertilizerCostPerKg: fertCostPerKg,
+      totalFertilizerCostBaht,
+      expectedYieldGainKg,
+      expectedRevenueGainBaht,
+      breakEvenKgNeeded,
+      netProfitGainBaht,
+      roiPercent,
+      verdictTh: netProfitGainBaht > 0
+        ? `คุ้มทุน! ต้องการผลผลิตเพิ่มเพียง ${breakEvenKgNeeded.toLocaleString()} กก. เพื่อคืนทุนค่าปุ๋ย (คาดกำไรสุทธิ +฿${netProfitGainBaht.toLocaleString()})`
+        : 'ต้นทุนปุ๋ยสูงเมื่อเทียบราคาปาล์ม แนะนำใส่เฉพาะจุดที่ NPK ต่ำเพื่อลดต้นทุน'
     };
 
     return {
@@ -396,6 +524,13 @@ export class WaterFertilizerService {
       readinessScore,
       verdictLevel,
       statusText,
+      isRainFedMode: isRainFed,
+      soilNpk: {
+        n: soilN,
+        p: soilP,
+        k: soilK,
+        statusTh: npkStatusTh
+      },
       conditionAnalysis: {
         soilMoistureStatus,
         soilPhStatus,
@@ -445,6 +580,7 @@ export class WaterFertilizerService {
       ],
       timeWindows,
       schedulePlan,
+      roiAnalysis,
       recommendationNote,
       recommendedTiming
     };

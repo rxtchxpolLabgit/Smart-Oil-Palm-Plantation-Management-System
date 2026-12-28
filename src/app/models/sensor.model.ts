@@ -3,7 +3,10 @@ export type SensorType =
   | 'soil_ph' 
   | 'rainfall' 
   | 'temperature' 
-  | 'humidity';
+  | 'humidity'
+  | 'soil_n'
+  | 'soil_p'
+  | 'soil_k';
 
 export type SensorStatus = 'normal' | 'warning' | 'critical' | 'offline';
 
@@ -61,5 +64,8 @@ export interface SimulationConfig {
     rainfall?: number;
     temperature?: number;
     humidity?: number;
+    soilN?: number;
+    soilP?: number;
+    soilK?: number;
   };
 }

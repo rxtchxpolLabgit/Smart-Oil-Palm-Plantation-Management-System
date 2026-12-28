@@ -79,11 +79,30 @@ export interface FertilizerSchedulePlan {
   doseNote: string;
 }
 
+export interface FertilizerRoiAnalysis {
+  palmPricePerKg: number;
+  fertilizerCostPerKg: number;
+  totalFertilizerCostBaht: number;
+  expectedYieldGainKg: number;
+  expectedRevenueGainBaht: number;
+  breakEvenKgNeeded: number;
+  netProfitGainBaht: number;
+  roiPercent: number;
+  verdictTh: string;
+}
+
 export interface FertilizerAdvisory {
   canFertilize: boolean;
   readinessScore: number;
   verdictLevel: 'APPLY_NOW' | 'CAUTION' | 'DO_NOT_APPLY';
   statusText: string;
+  isRainFedMode: boolean;
+  soilNpk: {
+    n: number;
+    p: number;
+    k: number;
+    statusTh: string;
+  };
   conditionAnalysis: {
     soilMoistureStatus: string;
     soilPhStatus: string;
@@ -92,6 +111,7 @@ export interface FertilizerAdvisory {
   factors: FertilizerFactorCheck[];
   timeWindows: FertilizerTimeWindow[];
   schedulePlan: FertilizerSchedulePlan;
+  roiAnalysis: FertilizerRoiAnalysis;
   recommendationNote: string;
   recommendedTiming: string;
 }

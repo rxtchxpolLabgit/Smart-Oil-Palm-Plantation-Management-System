@@ -120,6 +120,63 @@ export class SensorSimulationService {
       description: 'วัดความชื้นสัมพัทธ์ในบรรยากาศ (RH) บ่งชี้ความชุ่มชื้นในสวน',
       trend: 'down',
       change24h: -4.5
+    },
+    {
+      id: 'sensor-soil-n-01',
+      name: 'Soil Nitrogen (N) Sensor',
+      nameTh: 'เซนเซอร์ธาตุอาหารไนโตรเจน (N)',
+      type: 'soil_n',
+      value: 42,
+      unit: 'mg/kg',
+      status: 'normal',
+      lastUpdated: new Date().toISOString(),
+      minThreshold: 30,
+      maxThreshold: 80,
+      batteryLevel: 89,
+      signalRssi: -67,
+      online: true,
+      icon: 'compost',
+      description: 'ตรวจวัดปริมาณไนโตรเจน (N) ในดิน ช่วยเร่งการเจริญเติบโตของทางใบและลำต้นปาล์ม',
+      trend: 'stable',
+      change24h: -1.0
+    },
+    {
+      id: 'sensor-soil-p-01',
+      name: 'Soil Phosphorus (P) Sensor',
+      nameTh: 'เซนเซอร์ธาตุอาหารฟอสฟอรัส (P)',
+      type: 'soil_p',
+      value: 28,
+      unit: 'mg/kg',
+      status: 'normal',
+      lastUpdated: new Date().toISOString(),
+      minThreshold: 20,
+      maxThreshold: 60,
+      batteryLevel: 89,
+      signalRssi: -67,
+      online: true,
+      icon: 'grass',
+      description: 'ตรวจวัดปริมาณฟอสฟอรัส (P) ในดิน ส่งเสริมระบบรากและการออกดอกติดผล',
+      trend: 'stable',
+      change24h: 0.0
+    },
+    {
+      id: 'sensor-soil-k-01',
+      name: 'Soil Potassium (K) Sensor',
+      nameTh: 'เซนเซอร์ธาตุอาหารโพแทสเซียม (K)',
+      type: 'soil_k',
+      value: 115,
+      unit: 'mg/kg',
+      status: 'normal',
+      lastUpdated: new Date().toISOString(),
+      minThreshold: 80,
+      maxThreshold: 200,
+      batteryLevel: 89,
+      signalRssi: -67,
+      online: true,
+      icon: 'energy_savings_leaf',
+      description: 'ตรวจวัดปริมาณโพแทสเซียม (K) ในดิน เพิ่มน้ำหนักทะลายและเปอร์เซ็นต์น้ำมันปาล์ม',
+      trend: 'down',
+      change24h: -3.0
     }
   ]);
 
@@ -317,6 +374,63 @@ export class SensorSimulationService {
         description: 'วัดความชื้นสัมพัทธ์ในบรรยากาศ (RH) บ่งชี้ความชุ่มชื้นในสวน',
         trend: 'down',
         change24h: -4.5
+      },
+      {
+        id: 'sensor-soil-n-01',
+        name: 'Soil Nitrogen (N) Sensor',
+        nameTh: 'เซนเซอร์ธาตุอาหารไนโตรเจน (N)',
+        type: 'soil_n',
+        value: 42,
+        unit: 'mg/kg',
+        status: 'normal',
+        lastUpdated: new Date().toISOString(),
+        minThreshold: 30,
+        maxThreshold: 80,
+        batteryLevel: 89,
+        signalRssi: -67,
+        online: true,
+        icon: 'compost',
+        description: 'ตรวจวัดปริมาณไนโตรเจน (N) ในดิน ช่วยเร่งการเจริญเติบโตของทางใบและลำต้นปาล์ม',
+        trend: 'stable',
+        change24h: -1.0
+      },
+      {
+        id: 'sensor-soil-p-01',
+        name: 'Soil Phosphorus (P) Sensor',
+        nameTh: 'เซนเซอร์ธาตุอาหารฟอสฟอรัส (P)',
+        type: 'soil_p',
+        value: 28,
+        unit: 'mg/kg',
+        status: 'normal',
+        lastUpdated: new Date().toISOString(),
+        minThreshold: 20,
+        maxThreshold: 60,
+        batteryLevel: 89,
+        signalRssi: -67,
+        online: true,
+        icon: 'grass',
+        description: 'ตรวจวัดปริมาณฟอสฟอรัส (P) ในดิน ส่งเสริมระบบรากและการออกดอกติดผล',
+        trend: 'stable',
+        change24h: 0.0
+      },
+      {
+        id: 'sensor-soil-k-01',
+        name: 'Soil Potassium (K) Sensor',
+        nameTh: 'เซนเซอร์ธาตุอาหารโพแทสเซียม (K)',
+        type: 'soil_k',
+        value: 115,
+        unit: 'mg/kg',
+        status: 'normal',
+        lastUpdated: new Date().toISOString(),
+        minThreshold: 80,
+        maxThreshold: 200,
+        batteryLevel: 89,
+        signalRssi: -67,
+        online: true,
+        icon: 'energy_savings_leaf',
+        description: 'ตรวจวัดปริมาณโพแทสเซียม (K) ในดิน เพิ่มน้ำหนักทะลายและเปอร์เซ็นต์น้ำมันปาล์ม',
+        trend: 'down',
+        change24h: -3.0
       }
     ]);
 
@@ -336,6 +450,9 @@ export class SensorSimulationService {
     let rainfall = currentSensors.find(s => s.type === 'rainfall')?.value ?? 0.0;
     let temp = currentSensors.find(s => s.type === 'temperature')?.value ?? 31.4;
     let humidity = currentSensors.find(s => s.type === 'humidity')?.value ?? 68.2;
+    let soilN = currentSensors.find(s => s.type === 'soil_n')?.value ?? 42;
+    let soilP = currentSensors.find(s => s.type === 'soil_p')?.value ?? 28;
+    let soilK = currentSensors.find(s => s.type === 'soil_k')?.value ?? 115;
 
     // Check manual override
     if (cfg.manualOverride && cfg.overrideValues) {
@@ -344,6 +461,9 @@ export class SensorSimulationService {
       if (cfg.overrideValues.rainfall !== undefined) rainfall = cfg.overrideValues.rainfall;
       if (cfg.overrideValues.temperature !== undefined) temp = cfg.overrideValues.temperature;
       if (cfg.overrideValues.humidity !== undefined) humidity = cfg.overrideValues.humidity;
+      if (cfg.overrideValues.soilN !== undefined) soilN = cfg.overrideValues.soilN;
+      if (cfg.overrideValues.soilP !== undefined) soilP = cfg.overrideValues.soilP;
+      if (cfg.overrideValues.soilK !== undefined) soilK = cfg.overrideValues.soilK;
     } else {
       // Dynamic Physical Interactions:
       if (cfg.rainSimulationActive) {
@@ -416,6 +536,27 @@ export class SensorSimulationService {
       } else if (sensor.type === 'humidity') {
         val = humidity;
         if (val < sensor.minThreshold) status = 'warning';
+        trend = val > sensor.value ? 'up' : val < sensor.value ? 'down' : 'stable';
+      } else if (sensor.type === 'soil_n') {
+        if (!cfg.manualOverride) {
+          soilN = Number(Math.max(15, Math.min(95, soilN + (Math.random() * 0.8 - 0.42))).toFixed(1));
+        }
+        val = soilN;
+        if (val < sensor.minThreshold) status = val < 20 ? 'critical' : 'warning';
+        trend = val > sensor.value ? 'up' : val < sensor.value ? 'down' : 'stable';
+      } else if (sensor.type === 'soil_p') {
+        if (!cfg.manualOverride) {
+          soilP = Number(Math.max(10, Math.min(70, soilP + (Math.random() * 0.6 - 0.3))).toFixed(1));
+        }
+        val = soilP;
+        if (val < sensor.minThreshold) status = val < 15 ? 'critical' : 'warning';
+        trend = val > sensor.value ? 'up' : val < sensor.value ? 'down' : 'stable';
+      } else if (sensor.type === 'soil_k') {
+        if (!cfg.manualOverride) {
+          soilK = Number(Math.max(50, Math.min(220, soilK + (Math.random() * 1.4 - 0.72))).toFixed(1));
+        }
+        val = soilK;
+        if (val < sensor.minThreshold) status = val < 65 ? 'critical' : 'warning';
         trend = val > sensor.value ? 'up' : val < sensor.value ? 'down' : 'stable';
       }
 
@@ -530,7 +671,8 @@ export class SensorSimulationService {
       manualOverride: false,
       overrideValues: {}
     }));
-    this.toastService.info('โหมดอัตโนมัติ', 'ปิด Manual Override กลับสู่ระบบ Dynamic Simulation');
+    this.performSimulationTick();
+    this.toastService.info('กลับสู่โหมดจำลองอัตโนมัติ', 'ระบบกำลังอัปเดตค่าจากเซนเซอร์จำลองตามปกติ');
   }
 
   public setIntervalSpeed(seconds: number) {

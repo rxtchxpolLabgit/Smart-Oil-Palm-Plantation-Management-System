@@ -10,8 +10,30 @@
       <p class="page-subtitle">Precision Water Balance & Soil Chemistry Readiness Guidance</p>
     </div>
 
-    <!-- Tab Buttons -->
-    <div class="tabs-toggle">
+    <!-- Header Right Controls: Water Mode + Manual Soil Test + Tabs -->
+    <div class="header-right-controls">
+      <div class="mode-and-test-row">
+        <div class="water-mode-pill">
+          <button type="button"
+                  [class.active]="wfService.farmWaterMode() === 'rain_fed'"
+                  (click)="wfService.setFarmWaterMode('rain_fed')">
+            <span class="material-symbols-rounded">rainy</span> อาศัยน้ำฝน
+          </button>
+          <button type="button"
+                  [class.active]="wfService.farmWaterMode() === 'irrigated'"
+                  (click)="wfService.setFarmWaterMode('irrigated')">
+            <span class="material-symbols-rounded">sprinkler</span> มีระบบน้ำ
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-outline btn-sm" (click)="openSoilTestModal()">
+          <span class="material-symbols-rounded">biotech</span>
+          ป้อนค่าตรวจดินเอง &amp; คู่มือ
+        </button>
+      </div>
+
+      <!-- Tab Buttons -->
+      <div class="tabs-toggle">
       <button 
         class="tab-btn" 
         [class.active]="activeTab() === 'watering'" 
@@ -26,6 +48,7 @@
         <span class="material-symbols-rounded">science</span>
         <span>ระบบจัดการปุ๋ย (Fertilizer)</span>
       </button>
+      </div>
     </div>
   </div>
 
@@ -291,6 +314,56 @@
           </div>
         </div>
 
+        <!-- Soil NPK & Break-Even ROI Grid -->
+        <div class="npk-roi-grid">
+          <div class="npk-panel">
+            <div class="npk-header">
+              <span class="material-symbols-rounded">compost</span>
+              <strong>ธาตุอาหารในดิน (NPK) {{ sensorSim.config().manualOverride ? '• ค่าตรวจดินเอง' : '• จำลองสด' }}</strong>
+            </div>
+            <div class="npk-badges-row">
+              <div class="npk-chip">
+                <span>ไนโตรเจน (N)</span>
+                <strong>{{ fertAdv.soilNpk.n | number:'1.0-1' }} <small>mg/kg</small></strong>
+              </div>
+              <div class="npk-chip">
+                <span>ฟอสฟอรัส (P)</span>
+                <strong>{{ fertAdv.soilNpk.p | number:'1.0-1' }} <small>mg/kg</small></strong>
+              </div>
+              <div class="npk-chip">
+                <span>โพแทสเซียม (K)</span>
+                <strong>{{ fertAdv.soilNpk.k | number:'1.0-1' }} <small>mg/kg</small></strong>
+              </div>
+            </div>
+            <p class="npk-status-note">{{ fertAdv.soilNpk.statusTh }}</p>
+          </div>
+
+          <div class="roi-panel">
+            <div class="roi-header">
+              <div>
+                <span class="material-symbols-rounded">calculate</span>
+                <strong>วิเคราะห์จุดคุ้มทุนค่าปุ๋ยเทียบราคาปาล์ม</strong>
+              </div>
+              <span class="roi-badge">ROI +{{ fertAdv.roiAnalysis.roiPercent }}%</span>
+            </div>
+            <div class="roi-inputs-row">
+              <label>
+                ราคาปุ๋ย (฿/กก.):
+                <input type="number" step="0.5" min="1"
+                       [ngModel]="wfService.fertilizerCostPerKg()"
+                       (ngModelChange)="wfService.setFertilizerCostPerKg($event)" />
+              </label>
+              <span>ราคาปาล์มอ้างอิง: <strong>฿{{ fertAdv.roiAnalysis.palmPricePerKg | number:'1.2-2' }}/กก.</strong></span>
+            </div>
+            <div class="roi-numbers-row">
+              <div>ต้นทุนปุ๋ยรวม: <strong>฿{{ fertAdv.roiAnalysis.totalFertilizerCostBaht | number }}</strong></div>
+              <div>จุดคุ้มทุน: <strong>{{ fertAdv.roiAnalysis.breakEvenKgNeeded | number }} กก.</strong></div>
+              <div>คาดกำไรเพิ่ม: <strong class="text-emerald">+฿{{ fertAdv.roiAnalysis.netProfitGainBaht | number }}</strong></div>
+            </div>
+            <p class="roi-verdict">{{ fertAdv.roiAnalysis.verdictTh }}</p>
+          </div>
+        </div>
+
         <div class="timing-recommend-bar">
           <span class="material-symbols-rounded">wb_sunny</span>
           <span>คำแนะนำจังหวะเวลาล่าสุด: <strong>{{ fertAdv.recommendedTiming }}</strong></span>
@@ -499,6 +572,64 @@
           <button class="btn btn-ghost" (click)="closeFertModal()">ยกเลิก</button>
           <button class="btn btn-gold" (click)="saveFertRecord()">บันทึกข้อมูล</button>
         </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 3: MANUAL SOIL TEST INPUT & SOIL SAMPLING GUIDE -->
+  @if (showSoilTestModal()) {
+    <div class="modal-backdrop" (click)="closeSoilTestModal()">
+      <div class="modal-box soil-test-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>ป้อนค่าตรวจดินด้วยตัวเอง (Test Kit) &amp; คู่มือตรวจดิน</h3>
+          <button class="close-btn" (click)="closeSoilTestModal()"><span class="material-symbols-rounded">close</span></button>
+        </div>
+
+        <form class="modal-body" (ngSubmit)="applyManualSoilTest()">
+          <div class="soil-guide-box">
+            <div class="guide-title">
+              <span class="material-symbols-rounded">menu_book</span>
+              <strong>คู่มือวิธีเก็บตัวอย่างดินและตรวจดินเบื้องต้น (4 ขั้นตอน)</strong>
+            </div>
+            <ol class="guide-steps">
+              <li><strong>จุดเก็บตัวอย่าง:</strong> ขุดดินบริเวณแนวทรงพุ่ม (ห่างโคนต้น 1.5–2 เมตร) ลึก 15–30 ซม. จำนวน 4–5 จุดต่อแปลง</li>
+              <li><strong>ผสมดิน:</strong> นำดินมาคลุกเคล้าให้เข้ากันในถังสะอาด แล้วตักใส่ชุดตรวจดิน (Soil Test Kit) หรืออ่านจากมิเตอร์วัดดิน</li>
+              <li><strong>ตรวจค่า pH และ NPK:</strong> เทียบสีน้ำยาหรืออ่านค่าจากเครื่องวัด แล้วนำตัวเลขมากรอกด้านล่าง</li>
+              <li><strong>วิเคราะห์ด้วย AI:</strong> กดปุ่ม <em>"นำค่าไปวิเคราะห์ AI"</em> ระบบจะคำนวณความพร้อมใส่ปุ๋ยและจุดคุ้มทุนให้ทันทีโดยไม่ต้องมีเซนเซอร์</li>
+            </ol>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>ความชื้นในดิน (%)</label>
+              <input type="number" class="form-control" step="0.5" min="5" max="100" [(ngModel)]="soilTestForm.soilMoisture" name="stMoisture" required />
+            </div>
+            <div class="form-group">
+              <label>ค่าความเป็นกรด-ด่าง (pH)</label>
+              <input type="number" class="form-control" step="0.1" min="3" max="10" [(ngModel)]="soilTestForm.soilPh" name="stPh" required />
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label>ไนโตรเจน N (mg/kg)</label>
+              <input type="number" class="form-control" step="1" min="0" max="200" [(ngModel)]="soilTestForm.soilN" name="stN" required />
+            </div>
+            <div class="form-group">
+              <label>ฟอสฟอรัส P (mg/kg)</label>
+              <input type="number" class="form-control" step="1" min="0" max="200" [(ngModel)]="soilTestForm.soilP" name="stP" required />
+            </div>
+            <div class="form-group">
+              <label>โพแทสเซียม K (mg/kg)</label>
+              <input type="number" class="form-control" step="1" min="0" max="400" [(ngModel)]="soilTestForm.soilK" name="stK" required />
+            </div>
+          </div>
+
+          <div class="modal-footer" style="padding: 16px 0 0;">
+            <button type="button" class="btn btn-ghost" (click)="resetToAutoSimulation()">กลับสู่โหมดจำลองอัตโนมัติ</button>
+            <button type="submit" class="btn btn-primary">นำค่าไปวิเคราะห์ AI</button>
+          </div>
+        </form>
       </div>
     </div>
   }

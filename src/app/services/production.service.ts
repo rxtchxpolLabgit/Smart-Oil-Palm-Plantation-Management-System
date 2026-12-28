@@ -9,6 +9,26 @@ export class ProductionService {
   private harvestsSignal = signal<HarvestRecord[]>([]);
   public readonly harvests = this.harvestsSignal.asReadonly();
 
+  // Reference Fresh Fruit Bunch (FFB) Market Price (Baht/kg)
+  public readonly referencePalmPrice = signal<number>(this.loadReferencePrice());
+  public readonly palmPriceChange = signal<number>(0.15);
+
+  private loadReferencePrice(): number {
+    const saved = localStorage.getItem('smart_palm_ref_price');
+    const parsed = saved ? parseFloat(saved) : NaN;
+    return !isNaN(parsed) && parsed > 0 ? parsed : 7.20;
+  }
+
+  public updateReferencePalmPrice(newPrice: number) {
+    if (newPrice <= 0) return;
+    const prev = this.referencePalmPrice();
+    const rounded = Number(newPrice.toFixed(2));
+    this.palmPriceChange.set(Number((rounded - prev).toFixed(2)));
+    this.referencePalmPrice.set(rounded);
+    localStorage.setItem('smart_palm_ref_price', String(rounded));
+    this.toastService.success('อัปเดตราคาปาล์มสำเร็จ', `ตั้งราคาปาล์มสดอ้างอิงเป็น ${rounded.toFixed(2)} บาท/กก. แล้ว`);
+  }
+
   // Summary Computeds
   public readonly totalWeightKg = computed(() => {
     return this.harvestsSignal().reduce((sum, h) => sum + h.weightKg, 0);

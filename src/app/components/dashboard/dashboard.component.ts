@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Chart, registerables } from 'chart.js';
 
 import { SensorSimulationService } from '../../services/sensor-simulation.service';
@@ -27,7 +28,7 @@ Chart.register(...registerables);
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, DecimalPipe],
+  imports: [CommonModule, RouterLink, DecimalPipe, FormsModule],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
 })
@@ -71,6 +72,33 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   public rainfall = computed(() => {
     return this.sensorSim.sensors().find(s => s.type === 'rainfall')?.value ?? 0;
   });
+
+  public soilN = computed(() => {
+    return this.sensorSim.sensors().find(s => s.type === 'soil_n')?.value ?? 42;
+  });
+
+  public soilP = computed(() => {
+    return this.sensorSim.sensors().find(s => s.type === 'soil_p')?.value ?? 28;
+  });
+
+  public soilK = computed(() => {
+    return this.sensorSim.sensors().find(s => s.type === 'soil_k')?.value ?? 115;
+  });
+
+  public isEditingPalmPrice = false;
+  public palmPriceInput = 7.20;
+
+  public startEditPalmPrice() {
+    this.palmPriceInput = this.prodService.referencePalmPrice();
+    this.isEditingPalmPrice = true;
+  }
+
+  public savePalmPrice() {
+    if (this.palmPriceInput > 0) {
+      this.prodService.updateReferencePalmPrice(this.palmPriceInput);
+    }
+    this.isEditingPalmPrice = false;
+  }
 
   public onlineSensorsCount = computed(() => {
     return this.sensorSim.sensors().filter(s => s.online).length;

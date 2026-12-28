@@ -126,6 +126,48 @@
         <span>กำไรเฉลี่ย: <strong>{{ finService.summary().profitMarginPercent }}% Margin</strong></span>
       </div>
     </div>
+
+    <!-- Soil NPK Card -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ธาตุอาหารดิน (N-P-K)</span>
+        <div class="stat-icon" style="background: #ecfdf5; color: #059669;">
+          <span class="material-symbols-rounded">compost</span>
+        </div>
+      </div>
+      <div class="stat-value-group npk-inline-vals">
+        <span class="npk-pill">N <strong>{{ soilN() | number:'1.0-0' }}</strong></span>
+        <span class="npk-pill">P <strong>{{ soilP() | number:'1.0-0' }}</strong></span>
+        <span class="npk-pill">K <strong>{{ soilK() | number:'1.0-0' }}</strong></span>
+      </div>
+      <div class="stat-footer">
+        <span>หน่วย mg/kg &bull; <strong>{{ sensorSim.config().manualOverride ? 'ค่าตรวจดินเอง' : 'จำลองสด' }}</strong></span>
+      </div>
+    </div>
+
+    <!-- Palm Price Tracker Card -->
+    <div class="palm-card stat-metric-card">
+      <div class="stat-top">
+        <span class="stat-label">ราคาปาล์มสดอ้างอิง</span>
+        <button type="button" class="price-edit-btn" (click)="startEditPalmPrice()" title="แก้ไขราคาตลาดวันนี้">
+          <span class="material-symbols-rounded">edit</span>
+        </button>
+      </div>
+      @if (!isEditingPalmPrice) {
+        <div class="stat-value-group">
+          <span class="stat-value" style="color: #d97706;">฿{{ prodService.referencePalmPrice() | number:'1.2-2' }}</span>
+          <span class="stat-unit">/ กก.</span>
+        </div>
+      } @else {
+        <div class="price-inline-form">
+          <input type="number" step="0.05" min="1" [(ngModel)]="palmPriceInput" />
+          <button type="button" class="btn btn-primary btn-sm" (click)="savePalmPrice()">บันทึก</button>
+        </div>
+      }
+      <div class="stat-footer">
+        <span>เฉลี่ยที่ขายได้: <strong>฿{{ prodService.averagePricePerKg() | number:'1.2-2' }} / กก.</strong></span>
+      </div>
+    </div>
   </div>
 
   <!-- AI Insight Alert Box & Weather Summary -->
@@ -221,9 +263,23 @@
           <p class="sa-sub">{{ fertPlan.schedulePlan.doseNote }}</p>
         </div>
       </div>
-      <a routerLink="/water-fertilizer" class="btn btn-outline btn-sm">
-        <span class="material-symbols-rounded">eco</span> จัดการน้ำและปุ๋ย
-      </a>
+      <div class="sa-header-actions">
+        <div class="water-mode-toggle">
+          <button type="button"
+                  [class.active]="wfService.farmWaterMode() === 'rain_fed'"
+                  (click)="wfService.setFarmWaterMode('rain_fed')">
+            <span class="material-symbols-rounded">rainy</span> อาศัยน้ำฝน
+          </button>
+          <button type="button"
+                  [class.active]="wfService.farmWaterMode() === 'irrigated'"
+                  (click)="wfService.setFarmWaterMode('irrigated')">
+            <span class="material-symbols-rounded">sprinkler</span> มีระบบน้ำ
+          </button>
+        </div>
+        <a routerLink="/water-fertilizer" class="btn btn-outline btn-sm">
+          <span class="material-symbols-rounded">eco</span> จัดการน้ำและปุ๋ย
+        </a>
+      </div>
     </div>
 
     <div class="schedule-metrics-grid">
@@ -264,10 +320,18 @@
           @if (waterPlan.wateringPlan.roundsPerDay > 0) {
             {{ waterPlan.wateringPlan.litersPerTreePerRound }} ลิตร/ต้น/รอบ (รวม {{ waterPlan.wateringPlan.totalLitersPerDay | number }} ลิตร/วัน)
           } @else {
-            {{ waterPlan.wateringPlan.nextWaterDateTh }}
+            {{ waterPlan.wateringPlan.roundsPerDayLabel }} &bull; {{ waterPlan.wateringPlan.nextWaterDateTh }}
           }
         </div>
       </div>
+    </div>
+
+    <div class="roi-mini-strip">
+      <span class="material-symbols-rounded">trending_up</span>
+      <span>
+        <strong>วิเคราะห์จุดคุ้มทุนปุ๋ย (ROI {{ fertPlan.roiAnalysis.roiPercent }}%):</strong>
+        {{ fertPlan.roiAnalysis.verdictTh }} (อ้างอิงราคาปาล์ม ฿{{ fertPlan.roiAnalysis.palmPricePerKg | number:'1.2-2' }}/กก.)
+      </span>
     </div>
   </div>
 
