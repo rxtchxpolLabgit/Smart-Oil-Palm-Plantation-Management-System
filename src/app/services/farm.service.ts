@@ -74,7 +74,57 @@ export class FarmService {
       }
     }
 
-    // Only seed sample plots for the Demo Admin account; new users start completely clean
+    // Seed account-specific plots for seeded test accounts; newly registered accounts start clean (0 plots)
+    if (userId === 'usr-somchai-02') {
+      this.plotsSignal.set([
+        {
+          id: 'plot-sc-01',
+          code: 'P-PHANGNGA-01',
+          name: 'แปลงโคกกลอย (พังงา)',
+          areaRai: 8.0,
+          treesCount: 176,
+          palmAgeYears: 7,
+          palmVariety: 'สุราษฎร์ธานี 7 (Surat Thani 7)',
+          soilType: 'ดินร่วนปนทราย (Sandy Loam)',
+          irrigationType: 'rain_fed',
+          location: 'ต.โคกกลอย อ.ตะกั่วทุ่ง จ.พังงา',
+          status: 'optimal',
+          currentSoilMoisture: 51.0,
+          currentPh: 6.0,
+          lastHarvestDate: '2026-12-10',
+          notes: 'สวนอาศัยน้ำฝน คลุมโคนด้วยทางใบปาล์มช่วงเข้าแล้ง',
+          createdAt: '2025-05-12'
+        }
+      ]);
+      this.saveToStorage();
+      return;
+    }
+
+    if (userId === 'usr-nattapong-03') {
+      this.plotsSignal.set([
+        {
+          id: 'plot-np-01',
+          code: 'P-SONGKHLA-01',
+          name: 'แปลงสะเดาวิจัย (สงขลา)',
+          areaRai: 5.0,
+          treesCount: 110,
+          palmAgeYears: 4,
+          palmVariety: 'เทเนอรา (Tenera)',
+          soilType: 'ดินร่วนเหนียว (Clay Loam)',
+          irrigationType: 'irrigated',
+          location: 'ต.สะเดา อ.สะเดา จ.สงขลา',
+          status: 'optimal',
+          currentSoilMoisture: 55.2,
+          currentPh: 6.3,
+          lastHarvestDate: '2026-12-14',
+          notes: 'แปลงทดลองตรวจวัดค่า pH และ NPK ร่วมกับระบบน้ำมินิสปริงเกอร์',
+          createdAt: '2025-07-01'
+        }
+      ]);
+      this.saveToStorage();
+      return;
+    }
+
     if (userId !== 'usr-admin-01') {
       this.plotsSignal.set([]);
       return;

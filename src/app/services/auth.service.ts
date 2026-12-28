@@ -100,17 +100,66 @@ export class AuthService {
 
   private ensureDefaultUser(): void {
     const users = this.loadUsers();
-    if (users.length === 0) {
-      const defaultAdmin: UserAccount = {
+    const seedAccounts: Array<{
+      id: string;
+      fullName: string;
+      email: string;
+      password: string;
+      role: string;
+      initials: string;
+    }> = [
+      {
         id: 'usr-admin-01',
         fullName: 'ดร. กิตติภพ ปาล์มทองคำ',
         email: 'admin@smartpalm.th',
-        password: this.createHashedPassword('password123'),
+        password: 'password123',
         role: 'ผู้จัดการสวน • Admin',
-        initials: 'กภ',
-        createdAt: new Date().toISOString()
-      };
-      this.saveUsers([defaultAdmin]);
+        initials: 'กภ'
+      },
+      {
+        id: 'usr-somchai-02',
+        fullName: 'สมชาย รักษ์ปาล์ม',
+        email: 'somchai@smartpalm.th',
+        password: 'password123',
+        role: 'เจ้าของสวน • Owner',
+        initials: 'สร'
+      },
+      {
+        id: 'usr-nattapong-03',
+        fullName: 'ณัฐพงษ์ วิชาการเกษตร',
+        email: 'nattapong@smartpalm.th',
+        password: 'password123',
+        role: 'นักวิชาการเกษตร • Agronomist',
+        initials: 'ณว'
+      },
+      {
+        id: 'usr-waraporn-04',
+        fullName: 'วราภรณ์ ใจดี',
+        email: 'waraporn@smartpalm.th',
+        password: 'password123',
+        role: 'เจ้าของสวน • Owner',
+        initials: 'วจ'
+      }
+    ];
+
+    let changed = false;
+    for (const acc of seedAccounts) {
+      if (!users.some(u => u.email.toLowerCase() === acc.email.toLowerCase())) {
+        users.push({
+          id: acc.id,
+          fullName: acc.fullName,
+          email: acc.email,
+          password: this.createHashedPassword(acc.password),
+          role: acc.role,
+          initials: acc.initials,
+          createdAt: new Date().toISOString()
+        });
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.saveUsers(users);
     }
   }
 

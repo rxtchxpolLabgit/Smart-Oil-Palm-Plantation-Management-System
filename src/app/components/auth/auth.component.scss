@@ -406,6 +406,42 @@
   color: #64748b;
 }
 
+.quick-accounts-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+
+  .qa-title {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 8px;
+  }
+
+  .qa-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qa-pill {
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid #bbf7d0;
+    background: #f0fdf4;
+    color: #047857;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: #dcfce7;
+    }
+  }
+}
+
 @media (max-width: 860px) {
   .auth-shell {
     grid-template-columns: 1fr;

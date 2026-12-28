@@ -56,9 +56,16 @@ export class AuthComponent implements OnInit {
     this.successMessage.set('');
   }
 
-  fillDemoAccount() {
-    this.loginEmail = 'admin@smartpalm.th';
-    this.loginPassword = 'password123';
+  public demoAccounts = [
+    { label: 'Admin (3 แปลง)', email: 'admin@smartpalm.th', password: 'password123' },
+    { label: 'สมชาย (พังงา 1 แปลง)', email: 'somchai@smartpalm.th', password: 'password123' },
+    { label: 'ณัฐพงษ์ (สงขลา 1 แปลง)', email: 'nattapong@smartpalm.th', password: 'password123' },
+    { label: 'วราภรณ์ (บัญชีว่าง 0 แปลง)', email: 'waraporn@smartpalm.th', password: 'password123' }
+  ];
+
+  fillDemoAccount(email = 'admin@smartpalm.th', password = 'password123') {
+    this.loginEmail = email;
+    this.loginPassword = password;
     this.errorMessage.set('');
   }
 

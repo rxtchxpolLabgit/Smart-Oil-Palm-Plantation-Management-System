@@ -159,8 +159,19 @@
 
           <button type="button" class="btn btn-outline demo-fill-btn" (click)="fillDemoAccount()">
             <span class="material-symbols-rounded">auto_fix_high</span>
-            กรอกบัญชีทดลองอัตโนมัติ (Demo)
+            กรอกบัญชีทดลองอัตโนมัติ (Demo Admin)
           </button>
+
+          <div class="quick-accounts-box">
+            <div class="qa-title">เลือกทดสอบบัญชีที่สร้างไว้ (รหัสผ่าน: <code>password123</code>):</div>
+            <div class="qa-pills">
+              @for (acc of demoAccounts; track acc.email) {
+                <button type="button" class="qa-pill" (click)="fillDemoAccount(acc.email, acc.password)">
+                  {{ acc.label }}
+                </button>
+              }
+            </div>
+          </div>
 
           <p class="switch-hint">
             ยังไม่มีบัญชีผู้ใช้งาน?
