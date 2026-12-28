@@ -5,10 +5,17 @@ export interface UserAccount {
   id: string;
   fullName: string;
   email: string;
-  password: string;
+  password: string; // Stored as salted hash: "h$salt$digest"
   role: string;
   initials: string;
   createdAt: string;
+}
+
+export interface SecurityAuditLog {
+  id: string;
+  email: string;
+  action: 'LOGIN_SUCCESS' | 'LOGIN_FAILED' | 'REGISTER' | 'PASSWORD_CHANGE' | 'PASSWORD_RESET' | 'PROFILE_UPDATE' | 'LOGOUT';
+  timestamp: string;
 }
 
 export interface AuthSession {
@@ -21,6 +28,7 @@ export interface AuthSession {
 
 const USERS_STORAGE_KEY = 'smart_palm_users';
 const SESSION_STORAGE_KEY = 'smart_palm_session';
+const AUDIT_STORAGE_KEY = 'smart_palm_audit_logs';
 
 @Injectable({
   providedIn: 'root'
@@ -31,9 +39,63 @@ export class AuthService {
   private currentUserSignal = signal<AuthSession | null>(this.loadSession());
   public currentUser = this.currentUserSignal.asReadonly();
   public isAuthenticated = computed(() => this.currentUserSignal() !== null);
+  public auditLogs = signal<SecurityAuditLog[]>(this.loadAuditLogs());
 
   constructor() {
     this.ensureDefaultUser();
+  }
+
+  private hashWithSalt(raw: string, salt: string): string {
+    // Deterministic salted digest (prototype client-side security; production uses Argon2id/bcrypt on server)
+    const input = `${salt}:${raw}:smart-palm-sec-v1`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= ch + (i << 3);
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    const hex = ((h1 >>> 0).toString(16).padStart(8, '0')) + ((h2 >>> 0).toString(16).padStart(8, '0'));
+    return `h$${salt}$${hex}`;
+  }
+
+  private createHashedPassword(rawPassword: string): string {
+    const salt = Math.random().toString(36).substring(2, 10);
+    return this.hashWithSalt(rawPassword, salt);
+  }
+
+  private verifyPassword(rawPassword: string, storedPassword: string): boolean {
+    if (storedPassword.startsWith('h$')) {
+      const parts = storedPassword.split('$');
+      if (parts.length !== 3) return false;
+      return this.hashWithSalt(rawPassword, parts[1]) === storedPassword;
+    }
+    return storedPassword === rawPassword;
+  }
+
+  private loadAuditLogs(): SecurityAuditLog[] {
+    try {
+      const raw = localStorage.getItem(AUDIT_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private recordAudit(email: string, action: SecurityAuditLog['action']): void {
+    const entry: SecurityAuditLog = {
+      id: `aud-${Date.now()}`,
+      email,
+      action,
+      timestamp: new Date().toISOString()
+    };
+    const next = [entry, ...this.auditLogs()].slice(0, 50);
+    this.auditLogs.set(next);
+    try {
+      localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
   }
 
   private ensureDefaultUser(): void {
@@ -43,7 +105,7 @@ export class AuthService {
         id: 'usr-admin-01',
         fullName: 'ดร. กิตติภพ ปาล์มทองคำ',
         email: 'admin@smartpalm.th',
-        password: 'password123',
+        password: this.createHashedPassword('password123'),
         role: 'ผู้จัดการสวน • Admin',
         initials: 'กภ',
         createdAt: new Date().toISOString()
@@ -95,15 +157,25 @@ export class AuthService {
   login(email: string, password: string): { ok: boolean; message: string } {
     const normalizedEmail = email.trim().toLowerCase();
     const users = this.loadUsers();
-    const found = users.find(u => u.email.toLowerCase() === normalizedEmail);
+    const idx = users.findIndex(u => u.email.toLowerCase() === normalizedEmail);
 
-    if (!found) {
+    if (idx === -1) {
+      this.recordAudit(normalizedEmail, 'LOGIN_FAILED');
       return { ok: false, message: 'ไม่พบบัญชีผู้ใช้งานนี้ในระบบ' };
     }
-    if (found.password !== password) {
+    const found = users[idx];
+    if (!this.verifyPassword(password, found.password)) {
+      this.recordAudit(normalizedEmail, 'LOGIN_FAILED');
       return { ok: false, message: 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง' };
     }
 
+    // Upgrade legacy plaintext password to salted hash transparently
+    if (!found.password.startsWith('h$')) {
+      users[idx].password = this.createHashedPassword(password);
+      this.saveUsers(users);
+    }
+
+    this.recordAudit(normalizedEmail, 'LOGIN_SUCCESS');
     this.saveSession({
       id: found.id,
       fullName: found.fullName,
@@ -132,7 +204,7 @@ export class AuthService {
       id: `usr-${Date.now()}`,
       fullName: payload.fullName.trim(),
       email: normalizedEmail,
-      password: payload.password,
+      password: this.createHashedPassword(payload.password),
       role: payload.role.trim() || 'ผู้ดูแลสวนปาล์ม',
       initials: this.computeInitials(payload.fullName),
       createdAt: new Date().toISOString()
@@ -140,6 +212,7 @@ export class AuthService {
 
     users.push(newUser);
     this.saveUsers(users);
+    this.recordAudit(normalizedEmail, 'REGISTER');
 
     this.saveSession({
       id: newUser.id,
@@ -164,7 +237,7 @@ export class AuthService {
       return { ok: false, message: 'ไม่พบข้อมูลบัญชีผู้ใช้' };
     }
 
-    if (users[idx].password !== currentPassword) {
+    if (!this.verifyPassword(currentPassword, users[idx].password)) {
       return { ok: false, message: 'รหัสผ่านปัจจุบันไม่ถูกต้อง' };
     }
 
@@ -176,8 +249,9 @@ export class AuthService {
       return { ok: false, message: 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม' };
     }
 
-    users[idx].password = newPassword;
+    users[idx].password = this.createHashedPassword(newPassword);
     this.saveUsers(users);
+    this.recordAudit(session.email, 'PASSWORD_CHANGE');
 
     return { ok: true, message: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว' };
   }
@@ -195,8 +269,9 @@ export class AuthService {
       return { ok: false, message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };
     }
 
-    users[idx].password = newPassword;
+    users[idx].password = this.createHashedPassword(newPassword);
     this.saveUsers(users);
+    this.recordAudit(normalizedEmail, 'PASSWORD_RESET');
 
     return { ok: true, message: 'ตั้งรหัสผ่านใหม่เรียบร้อยแล้ว สามารถเข้าสู่ระบบได้ทันที' };
   }
@@ -225,6 +300,7 @@ export class AuthService {
     users[idx].role = updatedRole;
     users[idx].initials = updatedInitials;
     this.saveUsers(users);
+    this.recordAudit(session.email, 'PROFILE_UPDATE');
 
     this.saveSession({
       ...session,

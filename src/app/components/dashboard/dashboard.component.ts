@@ -100,6 +100,30 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.isEditingPalmPrice = false;
   }
 
+  public filteredWeightKg = computed(() => {
+    const plot = this.farmService.selectedPlot();
+    if (!plot) return this.prodService.totalWeightKg();
+    return this.prodService.harvests()
+      .filter(h => h.plotId === plot.id)
+      .reduce((sum, h) => sum + h.weightKg, 0);
+  });
+
+  public filteredRevenue = computed(() => {
+    const plot = this.farmService.selectedPlot();
+    if (!plot) return this.prodService.totalRevenue();
+    return this.prodService.harvests()
+      .filter(h => h.plotId === plot.id)
+      .reduce((sum, h) => sum + h.totalAmount, 0);
+  });
+
+  public onPlotSelectionChange(plotId: string) {
+    this.farmService.selectPlot(plotId);
+    const plot = this.farmService.selectedPlot();
+    if (plot?.irrigationType) {
+      this.wfService.setFarmWaterMode(plot.irrigationType);
+    }
+  }
+
   public onlineSensorsCount = computed(() => {
     return this.sensorSim.sensors().filter(s => s.online).length;
   });

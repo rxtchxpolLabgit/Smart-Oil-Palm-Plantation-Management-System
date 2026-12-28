@@ -9,6 +9,29 @@ export class FarmService {
   private plotsSignal = signal<FarmPlot[]>([]);
   public readonly plots = this.plotsSignal.asReadonly();
 
+  // Active selected plot on Dashboard ('all' or specific plotId)
+  public readonly selectedPlotId = signal<string>('all');
+
+  public readonly selectedPlot = computed(() => {
+    const id = this.selectedPlotId();
+    if (id === 'all') return null;
+    return this.plotsSignal().find(p => p.id === id) ?? null;
+  });
+
+  public readonly activeAreaRai = computed(() => {
+    const p = this.selectedPlot();
+    return p ? p.areaRai : this.totalAreaRai();
+  });
+
+  public readonly activeTreesCount = computed(() => {
+    const p = this.selectedPlot();
+    return p ? p.treesCount : this.totalTrees();
+  });
+
+  public selectPlot(plotId: string) {
+    this.selectedPlotId.set(plotId);
+  }
+
   public readonly totalAreaRai = computed(() => {
     return this.plotsSignal().reduce((sum, p) => sum + p.areaRai, 0);
   });
@@ -50,6 +73,7 @@ export class FarmService {
         palmAgeYears: 8,
         palmVariety: 'สุราษฎร์ธานี 7 (Surat Thani 7)',
         soilType: 'ดินร่วนปนทราย (Sandy Loam)',
+        irrigationType: 'irrigated',
         location: 'ต.พลายวาส อ.กาญจนดิษฐ์ จ.สุราษฎร์ธานี',
         coordinates: { lat: 9.1382, lng: 99.4712 },
         status: 'optimal',
@@ -68,6 +92,7 @@ export class FarmService {
         palmAgeYears: 12,
         palmVariety: 'เทเนอรา คอมแพ็ค (Tenera Compact)',
         soilType: 'ดินร่วนเหนียวปนทราย (Clay Sandy Loam)',
+        irrigationType: 'rain_fed',
         location: 'ต.กรูด อ.พุนพิน จ.สุราษฎร์ธานี',
         coordinates: { lat: 9.1021, lng: 99.2319 },
         status: 'attention',
@@ -86,6 +111,7 @@ export class FarmService {
         palmAgeYears: 5,
         palmVariety: 'ยูนิวานิช ดีพีวัน (Univani DxD)',
         soilType: 'ดินร่วนตะกอนน้ำพา (Alluvial Loam)',
+        irrigationType: 'rain_fed',
         location: 'ต.อ่าวลึกเหนือ อ.อ่าวลึก จ.กระบี่',
         coordinates: { lat: 8.3751, lng: 98.7289 },
         status: 'optimal',

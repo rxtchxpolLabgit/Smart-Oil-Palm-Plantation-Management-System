@@ -13,6 +13,18 @@
     </div>
 
     <div class="header-actions">
+      <div class="plot-selector-box">
+        <span class="material-symbols-rounded">agriculture</span>
+        <select
+          aria-label="เลือกดูสวนปาล์ม"
+          [ngModel]="farmService.selectedPlotId()"
+          (ngModelChange)="onPlotSelectionChange($event)">
+          <option value="all">ภาพรวมทุกแปลง ({{ farmService.plots().length }} แปลง)</option>
+          @for (plot of farmService.plots(); track plot.id) {
+            <option [value]="plot.id">{{ plot.name }} ({{ plot.areaRai }} ไร่)</option>
+          }
+        </select>
+      </div>
       <a routerLink="/settings" class="btn btn-outline">
         <span class="material-symbols-rounded">tune</span> ตั้งค่าจำลอง IoT
       </a>
@@ -22,21 +34,44 @@
     </div>
   </div>
 
+  <!-- Selected Plot Info Strip (when viewing a single plot) -->
+  @if (farmService.selectedPlot(); as activePlot) {
+    <div class="selected-plot-banner">
+      <div class="spb-left">
+        <span class="spb-code">{{ activePlot.code }}</span>
+        <strong>{{ activePlot.name }}</strong>
+        <span class="spb-meta">
+          พันธุ์ {{ activePlot.palmVariety }} &bull; อายุ {{ activePlot.palmAgeYears }} ปี &bull; {{ activePlot.soilType }}
+        </span>
+      </div>
+      <div class="spb-right">
+        <span class="spb-mode-pill" [class.rain-fed]="activePlot.irrigationType === 'rain_fed'">
+          {{ activePlot.irrigationType === 'rain_fed' ? 'โหมดอาศัยน้ำฝน' : 'มีระบบให้น้ำ' }}
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" (click)="onPlotSelectionChange('all')">
+          ดูภาพรวมทุกแปลง
+        </button>
+      </div>
+    </div>
+  }
+
   <!-- Row 1: Primary Metrics Cards -->
   <div class="metrics-grid">
     <!-- Plot & Area -->
     <div class="palm-card stat-metric-card">
       <div class="stat-top">
-        <span class="stat-label">พื้นที่สวนทั้งหมด</span>
+        <span class="stat-label">{{ farmService.selectedPlot() ? 'พื้นที่แปลงที่เลือก' : 'พื้นที่สวนทั้งหมด' }}</span>
         <div class="stat-icon"><span class="material-symbols-rounded">map</span></div>
       </div>
       <div class="stat-value-group">
-        <span class="stat-value">{{ farmService.totalAreaRai() }}</span>
-        <span class="stat-unit">ไร่ (3 แปลง)</span>
+        <span class="stat-value">{{ farmService.activeAreaRai() }}</span>
+        <span class="stat-unit">
+          ไร่ ({{ farmService.selectedPlot() ? farmService.selectedPlot()!.code : farmService.plots().length + ' แปลง' }})
+        </span>
       </div>
       <div class="stat-footer">
         <span class="material-symbols-rounded">forest</span>
-        <span>จำนวนต้นปาล์ม: <strong>{{ farmService.totalTrees() | number }} ต้น</strong></span>
+        <span>จำนวนต้นปาล์ม: <strong>{{ farmService.activeTreesCount() | number }} ต้น</strong></span>
       </div>
     </div>
 
@@ -97,15 +132,15 @@
     <!-- Harvest & Finance -->
     <div class="palm-card stat-metric-card">
       <div class="stat-top">
-        <span class="stat-label">ผลผลิตสะสมเดือนนี้</span>
+        <span class="stat-label">{{ farmService.selectedPlot() ? 'ผลผลิตสะสม (แปลงที่เลือก)' : 'ผลผลิตสะสมเดือนนี้' }}</span>
         <div class="stat-icon"><span class="material-symbols-rounded">inventory</span></div>
       </div>
       <div class="stat-value-group">
-        <span class="stat-value">{{ prodService.totalWeightKg() | number }}</span>
+        <span class="stat-value">{{ filteredWeightKg() | number }}</span>
         <span class="stat-unit">กก.</span>
       </div>
       <div class="stat-footer">
-        <span>รายได้รวม: <strong>฿{{ prodService.totalRevenue() | number }}</strong></span>
+        <span>รายได้รวม: <strong>฿{{ filteredRevenue() | number }}</strong></span>
       </div>
     </div>
 

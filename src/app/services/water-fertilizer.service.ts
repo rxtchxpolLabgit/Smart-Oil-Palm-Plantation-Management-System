@@ -171,7 +171,7 @@ export class WaterFertilizerService {
     const moisture = sensors.find(s => s.type === 'soil_moisture')?.value ?? 48.5;
     const rain = sensors.find(s => s.type === 'rainfall')?.value ?? 0.0;
     const isRaining = rain > 1.0 || this.sensorSim.config().rainSimulationActive;
-    const totalTrees = this.farmService.totalTrees() || 1840;
+    const totalTrees = this.farmService.activeTreesCount() || 1840;
     const isRainFed = this.farmWaterMode() === 'rain_fed';
 
     if (isRainFed) {
@@ -438,8 +438,8 @@ export class WaterFertilizerService {
       }
     ];
 
-    const totalTrees = this.farmService.totalTrees() || 1840;
-    const totalAreaRai = this.farmService.totalAreaRai() || 83.5;
+    const totalTrees = this.farmService.activeTreesCount() || 1840;
+    const totalAreaRai = this.farmService.activeAreaRai() || 83.5;
     const isRainFed = this.farmWaterMode() === 'rain_fed';
 
     const soilN = sensors.find(s => s.type === 'soil_n')?.value ?? 42;
