@@ -1,6 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { HarvestRecord, MonthlyProductionSummary } from '../models/production.model';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -51,12 +52,22 @@ export class ProductionService {
     return totalWt > 0 ? Number((totalRev / totalWt).toFixed(2)) : 0;
   });
 
+  private authService = inject(AuthService);
+
   constructor(private toastService: ToastService) {
-    this.loadInitialHarvests();
+    effect(() => {
+      const user = this.authService.currentUser();
+      this.loadInitialHarvests(user?.id ?? 'guest');
+    });
   }
 
-  private loadInitialHarvests() {
-    const saved = localStorage.getItem('smart_palm_harvests');
+  private getStorageKey(userId?: string): string {
+    const uid = userId ?? this.authService.currentUser()?.id ?? 'guest';
+    return `smart_palm_harvests_${uid}`;
+  }
+
+  private loadInitialHarvests(userId: string) {
+    const saved = localStorage.getItem(this.getStorageKey(userId));
     if (saved) {
       try {
         this.harvestsSignal.set(JSON.parse(saved));
@@ -64,6 +75,11 @@ export class ProductionService {
       } catch (e) {
         console.error('Error loading harvests', e);
       }
+    }
+
+    if (userId !== 'usr-admin-01') {
+      this.harvestsSignal.set([]);
+      return;
     }
 
     // Default Seed Harvest Records (Surat Thani oil palm market)
@@ -245,7 +261,7 @@ export class ProductionService {
 
   private saveToStorage() {
     try {
-      localStorage.setItem('smart_palm_harvests', JSON.stringify(this.harvestsSignal()));
+      localStorage.setItem(this.getStorageKey(), JSON.stringify(this.harvestsSignal()));
     } catch (e) {
       console.error(e);
     }

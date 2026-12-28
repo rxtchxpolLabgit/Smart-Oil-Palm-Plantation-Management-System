@@ -1,6 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { FarmActivity, ActivityStatus, ActivityCategory } from '../models/activity.model';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -17,12 +18,22 @@ export class ActivityService {
     return this.activitiesSignal().filter(a => a.status === 'completed').length;
   });
 
+  private authService = inject(AuthService);
+
   constructor(private toastService: ToastService) {
-    this.loadInitialActivities();
+    effect(() => {
+      const user = this.authService.currentUser();
+      this.loadInitialActivities(user?.id ?? 'guest');
+    });
   }
 
-  private loadInitialActivities() {
-    const saved = localStorage.getItem('smart_palm_activities');
+  private getStorageKey(userId?: string): string {
+    const uid = userId ?? this.authService.currentUser()?.id ?? 'guest';
+    return `smart_palm_activities_${uid}`;
+  }
+
+  private loadInitialActivities(userId: string) {
+    const saved = localStorage.getItem(this.getStorageKey(userId));
     if (saved) {
       try {
         this.activitiesSignal.set(JSON.parse(saved));
@@ -30,6 +41,11 @@ export class ActivityService {
       } catch (e) {
         console.error('Error loading activities', e);
       }
+    }
+
+    if (userId !== 'usr-admin-01') {
+      this.activitiesSignal.set([]);
+      return;
     }
 
     // Default Seed Activities
@@ -166,7 +182,7 @@ export class ActivityService {
 
   private saveToStorage() {
     try {
-      localStorage.setItem('smart_palm_activities', JSON.stringify(this.activitiesSignal()));
+      localStorage.setItem(this.getStorageKey(), JSON.stringify(this.activitiesSignal()));
     } catch (e) {
       console.error(e);
     }

@@ -1,6 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { FinancialTransaction, FinanceSummary, IncomeCategory, ExpenseCategory } from '../models/finance.model';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -53,12 +54,22 @@ export class FinanceService {
     };
   });
 
+  private authService = inject(AuthService);
+
   constructor(private toastService: ToastService) {
-    this.loadInitialTransactions();
+    effect(() => {
+      const user = this.authService.currentUser();
+      this.loadInitialTransactions(user?.id ?? 'guest');
+    });
   }
 
-  private loadInitialTransactions() {
-    const saved = localStorage.getItem('smart_palm_finances');
+  private getStorageKey(userId?: string): string {
+    const uid = userId ?? this.authService.currentUser()?.id ?? 'guest';
+    return `smart_palm_finances_${uid}`;
+  }
+
+  private loadInitialTransactions(userId: string) {
+    const saved = localStorage.getItem(this.getStorageKey(userId));
     if (saved) {
       try {
         this.transactionsSignal.set(JSON.parse(saved));
@@ -66,6 +77,11 @@ export class FinanceService {
       } catch (e) {
         console.error('Error loading finances', e);
       }
+    }
+
+    if (userId !== 'usr-admin-01') {
+      this.transactionsSignal.set([]);
+      return;
     }
 
     // Default Seed Transactions
@@ -226,7 +242,7 @@ export class FinanceService {
 
   private saveToStorage() {
     try {
-      localStorage.setItem('smart_palm_finances', JSON.stringify(this.transactionsSignal()));
+      localStorage.setItem(this.getStorageKey(), JSON.stringify(this.transactionsSignal()));
     } catch (e) {
       console.error(e);
     }

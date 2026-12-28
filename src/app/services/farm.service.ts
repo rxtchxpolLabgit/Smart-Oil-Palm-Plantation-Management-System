@@ -1,6 +1,7 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { FarmPlot } from '../models/farm.model';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -47,12 +48,23 @@ export class FarmService {
     return Number((totalAge / list.length).toFixed(1));
   });
 
+  private authService = inject(AuthService);
+
   constructor(private toastService: ToastService) {
-    this.loadInitialPlots();
+    effect(() => {
+      const user = this.authService.currentUser();
+      this.selectedPlotId.set('all');
+      this.loadInitialPlots(user?.id ?? 'guest');
+    });
   }
 
-  private loadInitialPlots() {
-    const saved = localStorage.getItem('smart_palm_plots');
+  private getStorageKey(userId?: string): string {
+    const uid = userId ?? this.authService.currentUser()?.id ?? 'guest';
+    return `smart_palm_plots_${uid}`;
+  }
+
+  private loadInitialPlots(userId: string) {
+    const saved = localStorage.getItem(this.getStorageKey(userId));
     if (saved) {
       try {
         this.plotsSignal.set(JSON.parse(saved));
@@ -60,6 +72,12 @@ export class FarmService {
       } catch (e) {
         console.error('Error loading plots', e);
       }
+    }
+
+    // Only seed sample plots for the Demo Admin account; new users start completely clean
+    if (userId !== 'usr-admin-01') {
+      this.plotsSignal.set([]);
+      return;
     }
 
     // Default Seed Farm Plots
@@ -163,7 +181,7 @@ export class FarmService {
 
   private saveToStorage() {
     try {
-      localStorage.setItem('smart_palm_plots', JSON.stringify(this.plotsSignal()));
+      localStorage.setItem(this.getStorageKey(), JSON.stringify(this.plotsSignal()));
     } catch (e) {
       console.error(e);
     }

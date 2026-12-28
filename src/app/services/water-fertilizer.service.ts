@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, effect, inject } from '@angular/core';
 import { 
   WateringRecord, 
   FertilizerRecord, 
@@ -10,6 +10,7 @@ import { WeatherService } from './weather.service';
 import { FarmService } from './farm.service';
 import { ProductionService } from './production.service';
 import { ToastService } from './toast.service';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
@@ -25,6 +26,8 @@ export class WaterFertilizerService {
   public readonly farmWaterMode = signal<'rain_fed' | 'irrigated'>(this.loadWaterMode());
   public readonly fertilizerCostPerKg = signal<number>(18.5);
 
+  private authService = inject(AuthService);
+
   constructor(
     private sensorSim: SensorSimulationService,
     private weatherService: WeatherService,
@@ -32,7 +35,20 @@ export class WaterFertilizerService {
     private productionService: ProductionService,
     private toastService: ToastService
   ) {
-    this.loadInitialLogs();
+    effect(() => {
+      const user = this.authService.currentUser();
+      this.loadInitialLogs(user?.id ?? 'guest');
+    });
+  }
+
+  private getWaterKey(userId?: string): string {
+    const uid = userId ?? this.authService.currentUser()?.id ?? 'guest';
+    return `smart_palm_watering_logs_${uid}`;
+  }
+
+  private getFertKey(userId?: string): string {
+    const uid = userId ?? this.authService.currentUser()?.id ?? 'guest';
+    return `smart_palm_fertilizer_logs_${uid}`;
   }
 
   private loadWaterMode(): 'rain_fed' | 'irrigated' {
@@ -57,12 +73,14 @@ export class WaterFertilizerService {
     }
   }
 
-  private loadInitialLogs() {
-    const savedWater = localStorage.getItem('smart_palm_watering_logs');
+  private loadInitialLogs(userId: string) {
+    const savedWater = localStorage.getItem(this.getWaterKey(userId));
     if (savedWater) {
       try {
         this.wateringLogsSignal.set(JSON.parse(savedWater));
       } catch (e) { console.error(e); }
+    } else if (userId !== 'usr-admin-01') {
+      this.wateringLogsSignal.set([]);
     } else {
       // Seed Watering Records
       this.wateringLogsSignal.set([
@@ -115,11 +133,13 @@ export class WaterFertilizerService {
       this.saveWateringLogs();
     }
 
-    const savedFert = localStorage.getItem('smart_palm_fertilizer_logs');
+    const savedFert = localStorage.getItem(this.getFertKey(userId));
     if (savedFert) {
       try {
         this.fertilizerLogsSignal.set(JSON.parse(savedFert));
       } catch (e) { console.error(e); }
+    } else if (userId !== 'usr-admin-01') {
+      this.fertilizerLogsSignal.set([]);
     } else {
       // Seed Fertilizer Records
       this.fertilizerLogsSignal.set([
@@ -171,7 +191,7 @@ export class WaterFertilizerService {
     const moisture = sensors.find(s => s.type === 'soil_moisture')?.value ?? 48.5;
     const rain = sensors.find(s => s.type === 'rainfall')?.value ?? 0.0;
     const isRaining = rain > 1.0 || this.sensorSim.config().rainSimulationActive;
-    const totalTrees = this.farmService.activeTreesCount() || 1840;
+    const totalTrees = this.farmService.activeTreesCount();
     const isRainFed = this.farmWaterMode() === 'rain_fed';
 
     if (isRainFed) {
@@ -438,8 +458,8 @@ export class WaterFertilizerService {
       }
     ];
 
-    const totalTrees = this.farmService.activeTreesCount() || 1840;
-    const totalAreaRai = this.farmService.activeAreaRai() || 83.5;
+    const totalTrees = this.farmService.activeTreesCount();
+    const totalAreaRai = this.farmService.activeAreaRai();
     const isRainFed = this.farmWaterMode() === 'rain_fed';
 
     const soilN = sensors.find(s => s.type === 'soil_n')?.value ?? 42;
@@ -488,7 +508,9 @@ export class WaterFertilizerService {
       dosePerTreeKg,
       totalGardenKg,
       dosePerRoundKg,
-      doseNote: `ประเมินจากปาล์ม ${totalTrees.toLocaleString()} ต้น (${totalAreaRai} ไร่) • ${isRainFed ? 'โหมดอาศัยน้ำฝน' : 'โหมดมีระบบน้ำ'}`
+      doseNote: totalTrees > 0
+        ? `ประเมินจากปาล์ม ${totalTrees.toLocaleString()} ต้น (${totalAreaRai} ไร่) • ${isRainFed ? 'โหมดอาศัยน้ำฝน' : 'โหมดมีระบบน้ำ'}`
+        : 'ยังไม่มีข้อมูลแปลงสวน — เพิ่มแปลงในเมนู "จัดการแปลงสวน" เพื่อคำนวณปริมาณรวม'
     };
 
     // Fertilizer Break-Even & ROI Analysis vs Current Palm Price
@@ -615,7 +637,7 @@ export class WaterFertilizerService {
 
   private saveWateringLogs() {
     try {
-      localStorage.setItem('smart_palm_watering_logs', JSON.stringify(this.wateringLogsSignal()));
+      localStorage.setItem(this.getWaterKey(), JSON.stringify(this.wateringLogsSignal()));
     } catch (e) { console.error(e); }
   }
 
@@ -648,7 +670,7 @@ export class WaterFertilizerService {
 
   private saveFertilizerLogs() {
     try {
-      localStorage.setItem('smart_palm_fertilizer_logs', JSON.stringify(this.fertilizerLogsSignal()));
+      localStorage.setItem(this.getFertKey(), JSON.stringify(this.fertilizerLogsSignal()));
     } catch (e) { console.error(e); }
   }
 }
