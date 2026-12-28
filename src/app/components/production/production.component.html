@@ -147,7 +147,7 @@
 
   <!-- ADD / EDIT HARVEST MODAL -->
   @if (showModal()) {
-    <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-backdrop">
       <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>{{ editingHarvest ? 'แก้ไขบันทึกผลผลิต' : 'บันทึกการเก็บเกี่ยวผลผลิตใหม่' }}</h3>

@@ -438,7 +438,7 @@
 
   <!-- ADD / EDIT WATERING MODAL -->
   @if (showWaterModal()) {
-    <div class="modal-backdrop" (click)="closeWaterModal()">
+    <div class="modal-backdrop">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>{{ editingWaterRecord ? 'แก้ไขบันทึกการให้น้ำ' : 'บันทึกการให้น้ำใหม่' }}</h3>
@@ -514,7 +514,7 @@
 
   <!-- ADD / EDIT FERTILIZER MODAL -->
   @if (showFertModal()) {
-    <div class="modal-backdrop" (click)="closeFertModal()">
+    <div class="modal-backdrop">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>{{ editingFertRecord ? 'แก้ไขบันทึกการใส่ปุ๋ย' : 'บันทึกการใส่ปุ๋ยใหม่' }}</h3>
@@ -578,7 +578,7 @@
 
   <!-- MODAL 3: MANUAL SOIL TEST INPUT & SOIL SAMPLING GUIDE -->
   @if (showSoilTestModal()) {
-    <div class="modal-backdrop" (click)="closeSoilTestModal()">
+    <div class="modal-backdrop">
       <div class="modal-box soil-test-modal" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>ป้อนค่าตรวจดินด้วยตัวเอง (Test Kit) &amp; คู่มือตรวจดิน</h3>

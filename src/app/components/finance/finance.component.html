@@ -192,7 +192,7 @@
 
   <!-- ADD / EDIT TRANSACTION MODAL -->
   @if (showModal()) {
-    <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-backdrop">
       <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>{{ editingTx ? 'แก้ไขรายการธุรกรรม' : (txForm.type === 'income' ? 'เพิ่มรายการรายรับ' : 'เพิ่มรายการรายจ่าย') }}</h3>

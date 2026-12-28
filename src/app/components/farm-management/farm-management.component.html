@@ -130,7 +130,7 @@
 
   <!-- ADD / EDIT PLOT MODAL -->
   @if (showModal()) {
-    <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-backdrop">
       <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>{{ editingPlot ? 'แก้ไขข้อมูลแปลงสวน' : 'เพิ่มแปลงสวนปาล์มใหม่' }}</h3>

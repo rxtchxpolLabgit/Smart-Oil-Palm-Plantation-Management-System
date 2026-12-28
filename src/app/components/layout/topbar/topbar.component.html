@@ -173,7 +173,7 @@
 
 <!-- Edit Profile Modal -->
 @if (showEditProfileModal()) {
-  <div class="pw-modal-backdrop" (click)="closeEditProfileModal()">
+  <div class="pw-modal-backdrop">
     <div class="pw-modal-card" (click)="$event.stopPropagation()">
       <div class="pw-modal-header">
         <div class="pw-title-group">
@@ -231,7 +231,7 @@
 
 <!-- Change Password Modal -->
 @if (showChangePasswordModal()) {
-  <div class="pw-modal-backdrop" (click)="closeChangePasswordModal()">
+  <div class="pw-modal-backdrop">
     <div class="pw-modal-card" (click)="$event.stopPropagation()">
       <div class="pw-modal-header">
         <div class="pw-title-group">

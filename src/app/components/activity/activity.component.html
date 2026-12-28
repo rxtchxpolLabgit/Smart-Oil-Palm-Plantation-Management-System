@@ -155,7 +155,7 @@
 
   <!-- ADD / EDIT ACTIVITY MODAL -->
   @if (showModal()) {
-    <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-backdrop">
       <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>{{ editingAct ? 'แก้ไขกิจกรรม' : 'เพิ่มกิจกรรมงานสวนใหม่' }}</h3>
